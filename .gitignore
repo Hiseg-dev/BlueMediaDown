@@ -30,6 +30,11 @@ local.properties
 *.aab
 captures/
 
+# Android signing (nao versionar)
+*.jks
+*.keystore
+key.properties
+
 # IDEs / editores
 .idea/
 .vscode/

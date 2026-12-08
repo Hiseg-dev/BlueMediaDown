@@ -18,11 +18,12 @@ com o tema do design; a integração de download (yt-dlp/FFmpeg) é o próximo p
 ## Build por linha de comando
 ```bat
 set "JAVA_HOME=C:\Program Files\Eclipse Adoptium\jdk-17.0.20.101-hotspot"
-android\gradlew.bat :app:assembleDebug
+android\gradlew.bat :app:assembleRelease
 ```
-APK gerado em `android/app/build/outputs/apk/debug/app-debug.apk`.
+APK assinado em `android/app/build/outputs/apk/release/app-release.apk`.
 
-> O wrapper do Gradle (8.7) já está incluído (`gradlew`, `gradlew.bat`, `gradle-wrapper.jar`).
+> Assinatura: `android/keystore/bluemedia.jks` + `android/key.properties` (ambos no
+> `.gitignore`). **Faça backup** — é preciso o mesmo keystore para atualizar o app.
 
 ## Estrutura
 ```
