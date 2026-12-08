@@ -1,156 +1,131 @@
+<div align="center">
+
+<img src="assets/icon.png" width="96" alt="Blue Media Down" />
+
 # Blue Media Down
 
-Gerenciador de mídia para Windows com interface em PyQt6 (tema escuro/azul):
-baixa músicas e vídeos com **yt-dlp** e converte vídeos em lote com **FFmpeg**.
+**Baixador e conversor de mídia multiplataforma** com **yt-dlp + FFmpeg**.
+Desktop em **PyQt6** (tema escuro/azul) e Android nativo em **Kotlin / Jetpack Compose** (Material 3).
 
-![Aba Download](docs/screenshots/download.png)
+[![Release](https://img.shields.io/github/v/release/Hiseg-dev/BlueMediaDown?label=release&color=2196F3)](https://github.com/Hiseg-dev/BlueMediaDown/releases)
+[![Windows](https://img.shields.io/badge/Windows-desktop-0078D6?logo=windows&logoColor=white)](#windows-desktop)
+[![Android](https://img.shields.io/badge/Android-APK-3DDC84?logo=android&logoColor=white)](#android)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](#stack)
+[![Kotlin](https://img.shields.io/badge/Kotlin-1.9-7F52FF?logo=kotlin&logoColor=white)](#stack)
+[![License](https://img.shields.io/github/license/Hiseg-dev/BlueMediaDown?color=10B981)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/Hiseg-dev/BlueMediaDown?style=social)](https://github.com/Hiseg-dev/BlueMediaDown)
 
-## Recursos
+[Downloads](https://github.com/Hiseg-dev/BlueMediaDown/releases) ·
+[Instalação](INSTALL.md) ·
+[Arquitetura Android](docs/android/ARCHITECTURE.md)
 
-- **Download** de músicas (MP3) e vídeos (360p/720p) com yt-dlp
-- Detecta **playlist** na URL e pergunta se você quer **só o vídeo** ou a **playlist inteira**
-- Vídeo único é salvo **direto na pasta** (sem subpasta de canal); playlists ficam organizadas em subpastas
-- Suporte a **M3U** (carregar e salvar)
-- **Recorte** opcional por tempo (início/fim)
-- Controle de **FPS** e **bitrate** de áudio na compressão de vídeo
-- **Conversão em lote** (aba separada) para 360p/480p/720p com FFmpeg, saindo numa pasta `convertidos`
-- Perfil **H.264 baseline** opcional para máxima compatibilidade com autorrádios
-- **Ícone na bandeja** (minimiza ao fechar) e **iniciar com o Windows**
+</div>
 
-## Capturas de tela
+---
+
+## Destaques
+
+- **Download** de músicas (MP3) e vídeos (MP4) com **yt-dlp**
+- **Conversão em lote** com **FFmpeg** (360p/480p/720p) e perfil **H.264 baseline** para **autorrádio**
+- **Preset autorrádio**: 360p · 23fps · 96k em um toque (Android)
+- Detecta **playlist** e pergunta se você quer **só o vídeo** ou a **playlist inteira**
+- **Recorte** por tempo, controle de **FPS** e **bitrate**
+- **Fila** com progresso, pausar/cancelar e log em tempo real
+- **Bandeja do sistema** e **iniciar com o Windows** (desktop)
+
+## Downloads
+
+| Plataforma | Arquivo | Observações |
+| --- | --- | --- |
+| **Windows** | `BlueMediaDown-*-windows.zip` | Extraia e rode `BlueMediaDown.exe`. Requer **FFmpeg no PATH**. |
+| **Android** | `BlueMediaDowns-*-android.apk` | Sideload (fora do Google Play). Veja [INSTALL.md](INSTALL.md). |
+
+> Baixe a versão mais recente em **[Releases](https://github.com/Hiseg-dev/BlueMediaDown/releases)**.
+
+## Capturas de tela (desktop)
 
 | Download | Conversão em lote |
 | --- | --- |
 | ![Download](docs/screenshots/download.png) | ![Conversão](docs/screenshots/convert.png) |
 
-## Requisitos
+---
 
-- Windows 10/11
-- Python 3.10 ou superior
-- **FFmpeg** disponível no `PATH` (necessário para baixar áudio/vídeo e converter)
+## Windows (desktop)
 
-> Sem o FFmpeg no `PATH` a interface abre, mas downloads com áudio e a conversão falham.
+Interface **PyQt6** com tema escuro/azul, duas abas e bandeja do sistema.
 
-### Instalar o FFmpeg (resumo)
+- Aba **Download**: URL/M3U, playlist (vídeo único vs completa), recorte, FPS/bitrate, MP3/360p/720p
+- Aba **Conversão em lote**: converte uma pasta para 360p/480p/720p em `convertidos`, com **H.264 baseline**
+- **Tray**: fechar minimiza; menu com **Iniciar com o Windows** e **Sair**
 
-1. Baixe `ffmpeg-release-essentials.zip` em https://www.gyan.dev/ffmpeg/builds/
-2. Extraia para `C:\ffmpeg` de modo que `ffmpeg.exe` fique em `C:\ffmpeg\bin\ffmpeg.exe`
-3. Adicione `C:\ffmpeg\bin` ao `PATH` (Variáveis de Ambiente → `Path` → Novo)
-4. Feche/reabra o terminal e confirme com `ffmpeg -version`
-
-## Como executar
-
-### Sem terminal (recomendado)
-
-A forma recomendada é o **executável instalado** (build PyInstaller): é uma janela
-nativa, **sem console**, e independente de qualquer terminal. Depois de rodar
-`install.bat`, use os atalhos da Área de Trabalho:
-
-- **Blue Media Down** (janela) e **Blue Media Down (Bandeja)** (inicia no tray)
-
-Ambos apontam para `C:\Local\apps\BlueMediaDown\BlueMediaDown.exe`.
-
-> Um `.bat` **sempre** abre um terminal (cmd), e apps iniciados por um terminal podem
-> ficar presos ao Job dele (fechar o terminal mata o tray). Por isso prefira o `.exe`.
-
-### Desenvolvimento (sem build)
-
-Rodando direto do código: `app.vbs` (janela) / `tray.vbs` (bandeja) iniciam o
-`pythonw.exe` do `.venv` sem console. (Ainda sujeitos ao Job do terminal se abertos a
-partir de um terminal.)
-
-### Via `.bat` (setup / reparo)
-
-```bat
-bluemedia.bat
-```
-
-O launcher cria/valida o `.venv`, instala as dependências do `requirements.txt` apenas
-quando necessário e inicia a aplicação. Use o `.bat` principalmente na primeira vez
-(para criar o ambiente); no dia a dia prefira o atalho/`.vbs`.
-
-### Forma manual
-
-```bat
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-python bluemedia.py
-```
-
-Para iniciar já minimizado na bandeja:
-
-```bat
-python bluemedia.py --tray
-```
-
-## Aba Download
-
-- Cole a URL (ou **Carregar M3U**) e escolha o destino base (`musicas` por padrão)
-- Se a URL tiver playlist, um diálogo pergunta **Só este vídeo** / **Playlist inteira** / **Cancelar**
-- **Baixar Músicas (MP3)**, **Baixar Vídeos (360p)** ou **Baixar Vídeos (720p)**
-- Opcional: recorte de tempo, FPS e áudio (usados na recompressão dos vídeos)
-
-## Aba Conversão em lote
-
-- **Pasta de entrada**: onde estão os vídeos baixados (subpastas podem ser incluídas)
-- **Pasta de saída**: vazia = `<entrada>\convertidos`
-- Resolução (360p/480p/720p), CRF, preset, áudio
-- **Perfil compatível (H.264 baseline)** para autorrádios
-- **Pular já convertidos** para retomar sem refazer
-- Barra de progresso por arquivo e geral + log em tempo real + botão **Parar**
-
-## Bandeja do sistema
-
-- Fechar a janela **minimiza** para a bandeja
-- Menu: Mostrar, Abrir Download, Abrir Conversão em lote, Iniciar com o Windows, Sair
-- O início automático usa `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
-
-## Build e instalação
+**Instalar**: rode `install.bat` (gera o `.exe` com PyInstaller, baixa o `yt-dlp.exe` e instala em
+`C:\Local\apps\BlueMediaDown`). Requer **FFmpeg no `PATH`**
+([como instalar](https://www.gyan.dev/ffmpeg/builds/)).
 
 ```bat
 install.bat
 ```
 
-Gera um executável com PyInstaller (`--windowed --onedir`), baixa o `yt-dlp.exe`,
-instala em `C:\Local\apps\BlueMediaDown` e cria os atalhos na Área de Trabalho.
-Requer **FFmpeg no `PATH`**.
+## Android
 
-## Mobile (Android)
+App **nativo** (não é port do desktop): **Kotlin + Jetpack Compose + Material 3**, com 3 abas
+(**Início / Fila / Ajustes**). O engine usa **youtubedl-android** (yt-dlp + FFmpeg empacotados).
 
-O app Android é um **projeto novo** (Kotlin + Jetpack Compose + Material 3) — não é port
-do PyQt6. Design em `docs/*.html` + `docs/android/DESIGN.md`, arquitetura em
-`docs/android/ARCHITECTURE.md` e scaffold em [`android/`](android/README.md).
+- **Início**: buscar URL, thumbnail, recorte com duração real, resolução/FPS/bitrate e **preset autorrádio**
+- **Fila**: progresso, cancelar e **converter 360p**
+- **Ajustes**: pasta de destino, tema, Wi‑Fi‑only, concorrência
 
-> Distribuição apenas por APK (sideload); download de YouTube não é permitido no Google Play.
+**Instalar**: baixe o APK em **Releases** e siga o [INSTALL.md](INSTALL.md)
+(Play Protect avisa — é normal fora da loja: *Mais detalhes → Instalar mesmo assim*).
+
+Código: [`android/`](android/README.md) · Arquitetura: [`docs/android/ARCHITECTURE.md`](docs/android/ARCHITECTURE.md) ·
+Design: [`docs/android/DESIGN.md`](docs/android/DESIGN.md).
+
+## Stack
+
+| Camada | Tecnologias |
+| --- | --- |
+| Desktop | Python 3.10+, **PyQt6**, PyInstaller, yt-dlp, FFmpeg |
+| Android | Kotlin, **Jetpack Compose**, **Material 3**, youtubedl-android (yt-dlp + FFmpeg), Coil |
+| Mídia | **yt-dlp** (download) e **FFmpeg** (mux/convert) |
 
 ## Estrutura do projeto
 
 ```
 BlueMediaDown/
-├── assets/                 # Ícones (png/ico)
-├── docs/screenshots/       # Prints demonstrativos
-├── bluemedia.py            # Interface PyQt6 (abas Download e Conversão) + tray
-├── core.py                 # Lógica de download/compressão (yt-dlp + ffmpeg)
-├── theme.py                # Tema escuro/azul (QSS)
-├── autostart.py            # Início automático com o Windows
-├── launcher.py             # Inicia o app sem console (DETACHED_PROCESS)
-├── app.vbs                 # Inicia sem terminal (janela)
-├── tray.vbs                # Inicia sem terminal (bandeja)
-├── create_shortcuts.ps1    # (Re)cria atalhos na Área de Trabalho
-├── bluemedia.bat           # Launcher (cria/valida .venv e roda)
+├── android/                 # App Android (Kotlin + Compose)
+├── assets/                  # Ícones
+├── docs/
+│   ├── android/             # DESIGN.md + ARCHITECTURE.md
+│   └── screenshots/         # Prints do desktop
+├── bluemedia.py             # UI PyQt6 (Download + Conversão) + tray
+├── core.py                  # Engine de download/compressão (yt-dlp + ffmpeg)
+├── theme.py                 # Tema escuro/azul (QSS)
+├── autostart.py             # Início com o Windows
+├── install.bat              # Build (PyInstaller) + instalação no Windows
+├── bluemedia.bat            # Launcher (cria/valida .venv)
+├── app.vbs / tray.vbs       # Launch sem console
 └── requirements.txt
 ```
 
-## Solução de problemas
+## Build a partir do código
 
-- **Janela de terminal não fecha / tray cai ao fechar o console**: o app é iniciado
-  pelo `launcher.py` com `DETACHED_PROCESS`, então roda **sem console** e continua
-  vivo após fechar o terminal. Use sempre o `bluemedia.bat` (ou `python launcher.py`).
-- **Erros sem console**: como não há terminal, exceções vão para `bluemedia.log`.
-- **O app abre sem o `.venv`?** Se não existir `.venv`, o `bluemedia.bat` cria um. Se você
-  rodou `python bluemedia.py` direto, usou o Python do sistema.
-- **`.venv` corrompido/import errors**: o launcher valida e recria o ambiente automaticamente.
-- **"ffmpeg não encontrado"**: instale o FFmpeg e adicione a pasta `bin` ao `PATH`.
-- **Vídeo único dentro de uma pasta**: garanta que a opção do diálogo seja **Só este vídeo**
-  (ou use uma URL sem `list=`).
+```bat
+:: Desktop
+install.bat
+
+:: Android (JDK 17 + Android SDK 34)
+set "JAVA_HOME=C:\Program Files\Eclipse Adoptium\jdk-17.0.20.101-hotspot"
+android\gradlew.bat :app:assembleRelease
+```
+
+## Aviso
+
+Este projeto baixa conteúdo de plataformas de terceiros. **Use apenas para conteúdo próprio,
+de domínio público ou que você tenha permissão para baixar.** Não está no **Google Play**
+(download de YouTube viola as políticas da loja). Distribuição por **APK sideload**,
+**Obtainium** ou ADB.
+
+## Licença
+
+[MIT](LICENSE).
