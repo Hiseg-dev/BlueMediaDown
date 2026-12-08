@@ -1,6 +1,8 @@
 package com.bluemedia.down.core
 
 import android.content.Context
+import android.os.Build
+import android.os.Environment
 import android.util.Log
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
@@ -20,8 +22,23 @@ data class DownloadSpec(
 
 object DownloadEngine {
 
-    fun outputDir(context: Context): File =
-        File(context.getExternalFilesDir(null), "BlueMediaDowns").apply { mkdirs() }
+    fun outputDir(context: Context, isAudio: Boolean): File {
+        val publicBase = Environment.getExternalStoragePublicDirectory(
+            if (isAudio) Environment.DIRECTORY_MUSIC else Environment.DIRECTORY_DOWNLOADS
+        )
+        val publicDir = File(publicBase, "BlueMediaDowns")
+        val hasAccess = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Environment.isExternalStorageManager()
+        } else {
+            true
+        }
+        var target = if (hasAccess) publicDir else File(context.getExternalFilesDir(null), "BlueMediaDowns")
+        target.mkdirs()
+        if (!target.canWrite()) {
+            target = File(context.getExternalFilesDir(null), "BlueMediaDowns").apply { mkdirs() }
+        }
+        return target
+    }
 
     fun resolve(context: Context, url: String): VideoInfo {
         val request = YoutubeDLRequest(url).apply {
@@ -45,7 +62,7 @@ object DownloadEngine {
         processId: String,
         onProgress: (Float, String) -> Unit,
     ): File? {
-        val outDir = outputDir(context)
+        val outDir = outputDir(context, spec.isAudio)
         val template = if (spec.isPlaylist) {
             File(outDir, "%(playlist_title,uploader,title).50s/%(playlist_index&{}s - |)s%(title).70s.%(ext)s")
         } else {

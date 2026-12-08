@@ -38,6 +38,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -47,10 +48,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.bluemedia.down.core.DownloadSpec
 import com.bluemedia.down.data.DownloadViewModel
 import com.bluemedia.down.model.MediaPreview
@@ -67,11 +70,19 @@ fun HomeScreen(vm: DownloadViewModel) {
     var fps by remember { mutableStateOf("60fps") }
     var bitrate by remember { mutableStateOf("320kbps") }
     var trimEnabled by remember { mutableStateOf(true) }
-    var trimRange by remember { mutableStateOf(180f..300f) }
+    var trimRange by remember { mutableStateOf(0f..300f) }
 
     val metadata by vm.metadata.collectAsState()
     val resolving by vm.resolving.collectAsState()
     val clipboard = LocalClipboardManager.current
+
+    val durationSec = metadata?.durationSec ?: 0
+    val trimAvailable = durationSec > 0
+    LaunchedEffect(durationSec) {
+        if (durationSec > 0) {
+            trimRange = 0f..durationSec.toFloat()
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -116,7 +127,14 @@ fun HomeScreen(vm: DownloadViewModel) {
             bitrate = bitrate,
             onBitrate = { bitrate = it },
         )
-        TrimCard(trimEnabled, { trimEnabled = it }, trimRange) { trimRange = it }
+        TrimCard(
+            enabled = trimEnabled,
+            available = trimAvailable,
+            onEnabled = { trimEnabled = it },
+            range = trimRange,
+            maxSeconds = durationSec.coerceAtLeast(1),
+            onRange = { trimRange = it },
+        )
 
         Button(
             onClick = {
@@ -127,8 +145,8 @@ fun HomeScreen(vm: DownloadViewModel) {
                         resolution = resolution,
                         fps = fps,
                         bitrate = bitrate,
-                        trimStartSec = if (trimEnabled) trimRange.start.toInt() else null,
-                        trimEndSec = if (trimEnabled) trimRange.endInclusive.toInt() else null,
+                        trimStartSec = if (trimEnabled && trimAvailable) trimRange.start.toInt() else null,
+                        trimEndSec = if (trimEnabled && trimAvailable) trimRange.endInclusive.toInt() else null,
                         isPlaylist = isPlaylist,
                     )
                 )
@@ -204,6 +222,14 @@ private fun PreviewCard(preview: MediaPreview?, isPlaylist: Boolean, onPlaylist:
                     .clip(RoundedCornerShape(12.dp))
                     .background(SlateVariant),
             ) {
+                if (!preview?.thumbnailUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = preview?.thumbnailUrl,
+                        contentDescription = preview?.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
                 MonoPill(
                     text = preview?.duration ?: "--:--",
                     modifier = Modifier
@@ -222,7 +248,9 @@ private fun PreviewCard(preview: MediaPreview?, isPlaylist: Boolean, onPlaylist:
                     preview?.channel ?: "—",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
                 )
+                Spacer(Modifier.width(8.dp))
                 Text(
                     preview?.duration ?: "--:--",
                     style = MaterialTheme.typography.bodySmall,
@@ -277,8 +305,10 @@ private fun QualityCard(
 @Composable
 private fun TrimCard(
     enabled: Boolean,
+    available: Boolean,
     onEnabled: (Boolean) -> Unit,
     range: ClosedFloatingPointRange<Float>,
+    maxSeconds: Int,
     onRange: (ClosedFloatingPointRange<Float>) -> Unit,
 ) {
     Card(
@@ -291,14 +321,20 @@ private fun TrimCard(
                 Spacer(Modifier.width(8.dp))
                 Text("Recortar Clipe", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.weight(1f))
-                Switch(checked = enabled, onCheckedChange = onEnabled)
+                Switch(checked = enabled && available, onCheckedChange = onEnabled, enabled = available)
             }
-            if (enabled) {
-                RangeSlider(value = range, onValueChange = onRange, valueRange = 0f..868f)
+            if (!available) {
+                Text(
+                    "Busque a mídia para habilitar o recorte.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else if (enabled) {
+                RangeSlider(value = range, onValueChange = onRange, valueRange = 0f..maxSeconds.toFloat())
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("00:00", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     MonoPill("Selecionado: " + mmss(range.endInclusive - range.start))
-                    Text("14:28", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(mmss(maxSeconds.toFloat()), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

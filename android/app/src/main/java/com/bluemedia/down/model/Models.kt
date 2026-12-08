@@ -18,4 +18,6 @@ data class MediaPreview(
     val title: String,
     val channel: String,
     val duration: String,
+    val durationSec: Int = 0,
+    val thumbnailUrl: String? = null,
 )

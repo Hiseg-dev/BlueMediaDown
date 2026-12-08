@@ -39,6 +39,8 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
                     title = info.title ?: url,
                     channel = info.uploader ?: "Desconhecido",
                     duration = if (info.duration > 0) fmtDur(info.duration) else "--:--",
+                    durationSec = if (info.duration > 0) info.duration else 0,
+                    thumbnailUrl = info.thumbnail,
                 )
             } catch (e: Exception) {
                 android.util.Log.e("BlueMediaDown", "resolve", e)
