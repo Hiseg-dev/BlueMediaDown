@@ -1,0 +1,19 @@
+# Ambiente virtual
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Mídias baixadas / saída do usuário
+musicas/
+videos/
+
+# Logs
+*.log
+
+# IDEs / editores
+.idea/
+.vscode/
+*.swp
