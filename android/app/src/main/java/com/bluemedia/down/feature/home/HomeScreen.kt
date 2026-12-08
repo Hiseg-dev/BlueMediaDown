@@ -67,8 +67,8 @@ fun HomeScreen(vm: DownloadViewModel) {
     var isPlaylist by remember { mutableStateOf(false) }
     var formatIndex by remember { mutableIntStateOf(0) }
     var resolution by remember { mutableStateOf("1080p") }
-    var fps by remember { mutableStateOf("60fps") }
-    var bitrate by remember { mutableStateOf("320kbps") }
+    var fps by remember { mutableStateOf("original") }
+    var bitrate by remember { mutableStateOf("128kbps") }
     var trimEnabled by remember { mutableStateOf(true) }
     var trimRange by remember { mutableStateOf(0f..300f) }
 
@@ -295,8 +295,8 @@ private fun QualityCard(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 SpecSelector("Resolução", resolution, listOf("1080p", "720p", "4K"), onResolution, Modifier.weight(1f))
-                SpecSelector("FPS", fps, listOf("30fps", "60fps"), onFps, Modifier.weight(1f))
-                SpecSelector("Bitrate", bitrate, listOf("128kbps", "192kbps", "320kbps"), onBitrate, Modifier.weight(1f))
+                SpecSelector("FPS", fps, listOf("original", "23fps", "30fps", "60fps"), onFps, Modifier.weight(1f))
+                SpecSelector("Bitrate", bitrate, listOf("64kbps", "96kbps", "128kbps", "192kbps", "320kbps"), onBitrate, Modifier.weight(1f))
             }
         }
     }

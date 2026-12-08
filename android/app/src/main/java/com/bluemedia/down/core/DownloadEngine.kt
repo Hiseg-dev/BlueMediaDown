@@ -78,11 +78,13 @@ object DownloadEngine {
             req.addOption("--no-playlist")
         }
 
+        val audioKbps = spec.bitrate.removeSuffix("kbps").toIntOrNull() ?: 128
+
         if (spec.isAudio) {
             req.addOption("-f", "bestaudio/best")
             req.addOption("-x")
             req.addOption("--audio-format", "mp3")
-            req.addOption("--audio-quality", "0")
+            req.addOption("--audio-quality", "${audioKbps}K")
         } else {
             val height = when (spec.resolution) {
                 "720p" -> 720
@@ -103,12 +105,58 @@ object DownloadEngine {
             onProgress((progress / 100f).coerceIn(0f, 1f), line)
         }
 
-        return response.out
+        val downloaded = response.out
             .lineSequence()
             .map { it.trim() }
             .filter { it.isNotEmpty() }
             .map(::File)
             .lastOrNull { it.exists() && it.isFile }
+
+        if (downloaded == null || spec.isAudio) {
+            return downloaded
+        }
+
+        val fpsInt = if (spec.fps == "original") null else spec.fps.removeSuffix("fps").toIntOrNull()
+        val wantAudioDown = audioKbps < 128
+        if (fpsInt == null && !wantAudioDown) {
+            return downloaded
+        }
+
+        val compressed = compressVideo(context, downloaded, fpsInt, audioKbps) { line ->
+            onProgress(1f, line.trim().take(90))
+        }
+        if (compressed != null) {
+            runCatching { downloaded.delete() }
+            return compressed
+        }
+        return downloaded
+    }
+
+    private fun compressVideo(
+        context: Context,
+        input: File,
+        fps: Int?,
+        audioKbps: Int,
+        onLog: (String) -> Unit,
+    ): File? {
+        val output = File(input.parentFile, input.nameWithoutExtension + "_compact.mp4")
+        val videoArgs = if (fps != null) {
+            listOf(
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "26",
+                "-pix_fmt", "yuv420p", "-r", fps.toString(),
+            )
+        } else {
+            listOf("-c:v", "copy")
+        }
+        val args = mutableListOf("-y", "-hide_banner", "-i", input.absolutePath)
+        args += videoArgs
+        args += listOf(
+            "-c:a", "aac", "-b:a", "${audioKbps}k",
+            "-movflags", "+faststart",
+            output.absolutePath,
+        )
+        val ok = runFfmpeg(context, args, onLog)
+        return if (ok && output.exists()) output else null
     }
 
     fun convertToHeight(
@@ -117,13 +165,8 @@ object DownloadEngine {
         height: Int,
         onLog: (String) -> Unit,
     ): File? {
-        val nativeDir = context.applicationInfo.nativeLibraryDir
-        val exe = File(nativeDir, "libffmpeg.so")
-        val libDir = File(context.noBackupFilesDir, "youtubedl-android/packages/ffmpeg/usr/lib")
         val output = File(input.parentFile, input.nameWithoutExtension + "_${height}p.mp4")
-
-        val cmd = listOf(
-            exe.absolutePath,
+        val args = listOf(
             "-y", "-hide_banner",
             "-i", input.absolutePath,
             "-vf", "scale=-2:$height",
@@ -133,14 +176,21 @@ object DownloadEngine {
             "-movflags", "+faststart",
             output.absolutePath,
         )
-        val pb = ProcessBuilder(cmd).redirectErrorStream(true)
+        val ok = runFfmpeg(context, args, onLog)
+        return if (ok && output.exists()) output else null
+    }
+
+    private fun runFfmpeg(context: Context, args: List<String>, onLog: (String) -> Unit): Boolean {
+        val nativeDir = context.applicationInfo.nativeLibraryDir
+        val exe = File(nativeDir, "libffmpeg.so")
+        val libDir = File(context.noBackupFilesDir, "youtubedl-android/packages/ffmpeg/usr/lib")
+        val pb = ProcessBuilder(listOf(exe.absolutePath) + args).redirectErrorStream(true)
         pb.environment()["LD_LIBRARY_PATH"] = libDir.absolutePath + ":" + nativeDir
         return runCatching {
             val process = pb.start()
             process.inputStream.bufferedReader().forEachLine(onLog)
-            val code = process.waitFor()
-            if (code == 0 && output.exists()) output else null
-        }.getOrNull()
+            process.waitFor() == 0
+        }.getOrDefault(false)
     }
 
     fun cancel(processId: String) {
