@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Search
@@ -117,6 +118,19 @@ fun HomeScreen(vm: DownloadViewModel) {
             onFetch = { vm.resolve(url) },
         )
         PreviewCard(metadata, isPlaylist) { isPlaylist = it }
+        FilledTonalButton(
+            onClick = {
+                resolution = "360p"
+                fps = "23fps"
+                bitrate = "96kbps"
+            },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+        ) {
+            Icon(Icons.Outlined.DirectionsCar, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("Preset Autorrádio: 360p · 23fps · 96k")
+        }
         QualityCard(
             formatIndex = formatIndex,
             onFormat = { formatIndex = it },
@@ -294,7 +308,7 @@ private fun QualityCard(
                 Tab(selected = formatIndex == 1, onClick = { onFormat(1) }, text = { Text("Áudio (MP3/M4A)") })
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                SpecSelector("Resolução", resolution, listOf("1080p", "720p", "4K"), onResolution, Modifier.weight(1f))
+                SpecSelector("Resolução", resolution, listOf("360p", "720p", "1080p", "4K"), onResolution, Modifier.weight(1f))
                 SpecSelector("FPS", fps, listOf("original", "23fps", "30fps", "60fps"), onFps, Modifier.weight(1f))
                 SpecSelector("Bitrate", bitrate, listOf("64kbps", "96kbps", "128kbps", "192kbps", "320kbps"), onBitrate, Modifier.weight(1f))
             }

@@ -87,6 +87,7 @@ object DownloadEngine {
             req.addOption("--audio-quality", "${audioKbps}K")
         } else {
             val height = when (spec.resolution) {
+                "360p" -> 360
                 "720p" -> 720
                 "4K" -> 2160
                 else -> 1080
@@ -118,11 +119,12 @@ object DownloadEngine {
 
         val fpsInt = if (spec.fps == "original") null else spec.fps.removeSuffix("fps").toIntOrNull()
         val wantAudioDown = audioKbps < 128
-        if (fpsInt == null && !wantAudioDown) {
+        val scaleHeight = if (spec.resolution == "360p") 360 else null
+        if (fpsInt == null && !wantAudioDown && scaleHeight == null) {
             return downloaded
         }
 
-        val compressed = compressVideo(context, downloaded, fpsInt, audioKbps) { line ->
+        val compressed = compressVideo(context, downloaded, fpsInt, audioKbps, scaleHeight) { line ->
             onProgress(1f, line.trim().take(90))
         }
         if (compressed != null) {
@@ -137,14 +139,25 @@ object DownloadEngine {
         input: File,
         fps: Int?,
         audioKbps: Int,
+        scaleHeight: Int?,
         onLog: (String) -> Unit,
     ): File? {
         val output = File(input.parentFile, input.nameWithoutExtension + "_compact.mp4")
-        val videoArgs = if (fps != null) {
-            listOf(
-                "-c:v", "libx264", "-preset", "veryfast", "-crf", "26",
-                "-pix_fmt", "yuv420p", "-r", fps.toString(),
+        val reencodeVideo = fps != null || scaleHeight != null
+        val videoArgs = if (reencodeVideo) {
+            val args = mutableListOf(
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-pix_fmt", "yuv420p",
             )
+            if (scaleHeight != null) {
+                args += listOf("-vf", "scale=-2:$scaleHeight")
+                if (scaleHeight <= 480) {
+                    args += listOf("-profile:v", "baseline", "-level", "3.1")
+                }
+            }
+            if (fps != null) {
+                args += listOf("-r", fps.toString())
+            }
+            args
         } else {
             listOf("-c:v", "copy")
         }
