@@ -3,6 +3,7 @@ package com.bluemedia.down.data
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.bluemedia.down.App
 import com.bluemedia.down.core.DownloadEngine
 import com.bluemedia.down.core.DownloadSpec
 import com.bluemedia.down.model.DownloadTask
@@ -32,17 +33,21 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
         if (url.isBlank()) return
         _resolving.value = true
         viewModelScope.launch(Dispatchers.IO) {
-            val info = runCatching { DownloadEngine.resolve(url) }.getOrNull()
-            _metadata.value = if (info != null) {
-                MediaPreview(
+            try {
+                val info = DownloadEngine.resolve(getApplication<Application>(), url)
+                _metadata.value = MediaPreview(
                     title = info.title ?: url,
                     channel = info.uploader ?: "Desconhecido",
                     duration = if (info.duration > 0) fmtDur(info.duration) else "--:--",
                 )
-            } else {
-                MediaPreview(url, "Falha ao ler metadados", "--:--")
+            } catch (e: Exception) {
+                android.util.Log.e("BlueMediaDown", "resolve", e)
+                val message = App.initError?.let { "Init: $it" }
+                    ?: (e.message ?: e.toString())
+                _metadata.value = MediaPreview("Falha ao buscar", message, "--:--")
+            } finally {
+                _resolving.value = false
             }
-            _resolving.value = false
         }
     }
 

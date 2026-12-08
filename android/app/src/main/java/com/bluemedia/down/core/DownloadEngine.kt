@@ -1,6 +1,7 @@
 package com.bluemedia.down.core
 
 import android.content.Context
+import android.util.Log
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import com.yausername.youtubedl_android.mapper.VideoInfo
@@ -22,7 +23,21 @@ object DownloadEngine {
     fun outputDir(context: Context): File =
         File(context.getExternalFilesDir(null), "BlueMediaDowns").apply { mkdirs() }
 
-    fun resolve(url: String): VideoInfo = YoutubeDL.getInstance().getInfo(url)
+    fun resolve(context: Context, url: String): VideoInfo {
+        val request = YoutubeDLRequest(url).apply {
+            addOption("--no-warnings")
+            addOption("--no-playlist")
+        }
+        return try {
+            YoutubeDL.getInstance().getInfo(request)
+        } catch (first: Exception) {
+            Log.e("BlueMediaDown", "resolve falhou; atualizando yt-dlp", first)
+            runCatching {
+                YoutubeDL.getInstance().updateYoutubeDL(context, YoutubeDL.UpdateChannel.STABLE)
+            }.onFailure { Log.e("BlueMediaDown", "update yt-dlp falhou", it) }
+            YoutubeDL.getInstance().getInfo(request)
+        }
+    }
 
     fun download(
         context: Context,
