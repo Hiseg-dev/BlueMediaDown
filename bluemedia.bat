@@ -40,19 +40,27 @@ if defined NEED_INSTALL (
     echo [INFO] Instalando dependencias...
     "%PY%" -m pip install --upgrade pip --quiet
     "%PY%" -m pip install -r requirements.txt
+    if errorlevel 1 (
+        echo [ERRO] Falha ao instalar as dependencias.
+        pause
+        exit /b 1
+    )
 ) else (
     "%PY%" -c "import PyQt6, yt_dlp" >nul 2>&1
     if errorlevel 1 (
         echo [INFO] Instalando dependencias ausentes...
         "%PY%" -m pip install -r requirements.txt
+        if errorlevel 1 (
+            echo [ERRO] Falha ao instalar as dependencias.
+            pause
+            exit /b 1
+        )
     )
 )
 
-echo [INFO] Iniciando Blue Media Down...
-"%PY%" "%APP%"
+:: Inicia SEM console e DESACOPLADO do terminal: o launcher sobe o pythonw com
+:: DETACHED_PROCESS, o .bat fecha e o app (tray) sobrevive ao fechamento do console.
+:: Erros inesperados vao para bluemedia.log (sem console para mostrar traceback).
+"%PY%" launcher.py %*
 
-if errorlevel 1 (
-    echo.
-    echo [!] O aplicativo encerrou com erro ^(Codigo: %errorlevel%^).
-    pause
-)
+exit /b 0

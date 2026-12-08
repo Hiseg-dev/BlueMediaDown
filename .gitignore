@@ -13,6 +13,23 @@ videos/
 # Logs
 *.log
 
+# Atalho gerado pelo launcher
+*.lnk
+
+# Build (PyInstaller)
+build/
+dist/
+*.spec
+yt-dlp.exe
+
+# Android / Gradle
+.gradle/
+local.properties
+*.iml
+*.apk
+*.aab
+captures/
+
 # IDEs / editores
 .idea/
 .vscode/

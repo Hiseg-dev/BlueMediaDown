@@ -56,12 +56,35 @@ def formatos_para_modo(modo, usar_recorte):
     return "bestaudio/best"
 
 
+def _app_dir():
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(os.path.abspath(sys.executable))
+    return os.path.dirname(os.path.abspath(__file__))
+
+
+def bundled_yt_dlp():
+    """yt-dlp.exe ao lado do executável (build) ou do script (dev)."""
+    for name in ("yt-dlp.exe", "yt-dlp"):
+        path = os.path.join(_app_dir(), name)
+        if os.path.exists(path):
+            return path
+    return None
+
+
 def yt_dlp_base_command():
     """Monta o comando base do yt-dlp.
 
-    Prefere 'python -m yt_dlp' e, se o módulo não existir, tenta o executável
-    'yt-dlp' no PATH.
+    Prioriza um yt-dlp.exe empacotado ao lado do app. Em modo frozen não há
+    interpretador Python para 'python -m yt_dlp', então usa o exe do PATH.
     """
+    bundled = bundled_yt_dlp()
+    if bundled:
+        return [bundled]
+
+    if getattr(sys, "frozen", False):
+        executavel = shutil.which("yt-dlp")
+        return [executavel] if executavel else ["yt-dlp"]
+
     if importlib.util.find_spec("yt_dlp") is not None:
         return [sys.executable, "-m", "yt_dlp"]
     executavel = shutil.which("yt-dlp")
@@ -69,8 +92,10 @@ def yt_dlp_base_command():
 
 
 def yt_dlp_disponivel():
-    """Informa se o yt-dlp pode ser executado (módulo importável ou no PATH)."""
-    return importlib.util.find_spec("yt_dlp") is not None or shutil.which("yt-dlp") is not None
+    """Informa se o yt-dlp pode ser executado."""
+    return (bundled_yt_dlp() is not None
+            or importlib.util.find_spec("yt_dlp") is not None
+            or shutil.which("yt-dlp") is not None)
 
 
 def run_streaming(command, env):

@@ -1,0 +1,364 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Downloads &amp; Batch Queue — BlueMediaDowns</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'deep-charcoal': '#0F172A',
+        'electric-blue': '#3B82F6',
+        'primary': '#3B82F6',
+        'on-primary': '#001A42',
+        'primary-container': '#002E6A',
+        'on-primary-container': '#D8E2FF',
+        'secondary': '#81AAFF',
+        'on-secondary': '#001A42',
+        'secondary-container': '#182F59',
+        'on-secondary-container': '#D8E2FF',
+        'surface': '#0F172A',
+        'on-surface': '#EEF0FF',
+        'surface-container-low': '#131B2E',
+        'surface-container': '#182238',
+        'surface-container-high': '#283044',
+        'surface-container-highest': '#333D54',
+        'on-surface-variant': '#BEC6E0',
+        'outline': '#8990A8',
+        'outline-variant': '#3F465C',
+        'error': '#FF5449',
+        'on-error': '#410002',
+        'success': '#34D399',
+        'on-success': '#002114',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '20px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Radio Canada Big"', 'sans-serif'],
+        'label': ['"Radio Canada Big"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.15px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.05, 0.7, 0.1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@500;600;700&amp;family=Radio+Canada+Big:wght@400;500;600&amp;family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[884px] w-full max-w-md mx-auto flex flex-col justify-between bg-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Scrollable Content Area -->
+    <div class="flex flex-col gap-gutter-lg px-page-margin pt-gutter-lg pb-gutter-lg">
+
+      <!-- Top App Header -->
+      <header class="flex items-center justify-between gap-gutter-md py-gutter-xs">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="w-9 h-9 rounded-md bg-primary-container flex items-center justify-center border border-primary/30">
+            <span class="material-symbols-outlined text-primary text-[20px]" aria-hidden="true">downloading</span>
+          </div>
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile text-on-surface tracking-tight">Downloads e Fila em Lote</h1>
+        </div>
+
+        <a href="../app-settings/AppSettings.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Configurações" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container text-on-surface-variant transition-colors duration-state-change ease-state-change hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">settings</span>
+        </a>
+      </header>
+
+      <!-- Top Filter Tabs -->
+      <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="w-full">
+        <div role="tablist" aria-label="Filtro da fila" class="grid grid-cols-3 gap-gutter-xs rounded-full bg-surface-container-high p-gutter-xs border border-outline-variant/50">
+          <button role="tab" id="tab-active" aria-selected="true" aria-controls="panel-active" tabindex="0" class="rounded-full bg-primary text-on-primary py-gutter-sm px-gutter-sm font-label text-label-md text-center transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span data-design-text-token="label-md">Ativos</span>
+          </button>
+          <button role="tab" id="tab-convert" aria-selected="false" aria-controls="panel-convert" tabindex="-1" class="rounded-full bg-transparent text-on-surface-variant py-gutter-sm px-gutter-sm font-label text-label-md text-center transition-colors duration-state-change ease-state-change hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span data-design-text-token="label-md">Conversão</span>
+          </button>
+          <button role="tab" id="tab-completed" aria-selected="false" aria-controls="panel-completed" tabindex="-1" class="rounded-full bg-transparent text-on-surface-variant py-gutter-sm px-gutter-sm font-label text-label-md text-center transition-colors duration-state-change ease-state-change hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <span data-design-text-token="label-md">Concluídos</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Queue List -->
+      <main class="flex flex-col gap-gutter-md">
+
+        <!-- Active Tab Panel -->
+        <section id="panel-active" role="tabpanel" aria-labelledby="tab-active" class="flex flex-col gap-gutter-md">
+
+          <!-- Media Card 1 -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="queue-card rounded-xl bg-surface-container border border-outline-variant/60 p-gutter-md flex flex-col gap-gutter-sm transition-colors duration-state-change">
+            <div class="flex items-start gap-gutter-md">
+              <div class="w-20 h-14 shrink-0 rounded-sm overflow-hidden bg-surface-container-high border border-outline-variant/40">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBGvTpLFsV41ikvG8zXnwWQmyGTW32n4vCAVhCU1_xv3FrCQ2z5MiDCiBLPmKtk8TK2HyWV8YWn88CxtqOtgrfzK-XoMEsHyQ0ZzTygxsgUAex63OjGjVmejQwJ20fXWz95akT2esg3bceQDcB0EsQDKF_XN13HBURD4MOMGIM-Vd34DcP5cLFdiBklnuG-icu_aAVe-zlMhR-6e1nPq4hRP5tTMeTNeX6a2zHVlHPPU_9VRK2jpL18fO6myT0wtntUsPI" alt="Miniatura Midnight Synthwave" class="w-full h-full object-cover">
+              </div>
+              <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
+                <h2 data-design-text-token="title-sm" class="font-headline text-title-sm text-on-surface leading-snug">Midnight Synthwave — Modular Sound Design</h2>
+                <span data-design-text-token="mono-sm" class="inline-flex self-start items-center rounded-sm bg-secondary-container px-gutter-sm py-0.5 font-mono text-mono-sm text-on-secondary-container tabular-nums">1080p • 60fps • MP4</span>
+              </div>
+              <div class="flex items-center gap-gutter-xs shrink-0">
+                <button type="button" aria-label="Pausar download" class="queue-pause-btn inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface-container-high text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">pause</span>
+                </button>
+                <button type="button" aria-label="Cancelar download" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface-container-high text-on-surface-variant hover:text-error hover:bg-surface-container-highest transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs pt-gutter-xs">
+              <div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden">
+                <div class="h-full rounded-full bg-primary" style="width: 68%;"></div>
+              </div>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">14.2 MB/s • Baixando</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-secondary tabular-nums">68%</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Media Card 2 -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="queue-card rounded-xl bg-surface-container border border-outline-variant/60 p-gutter-md flex flex-col gap-gutter-sm transition-colors duration-state-change">
+            <div class="flex items-start gap-gutter-md">
+              <div class="w-20 h-14 shrink-0 rounded-sm overflow-hidden bg-surface-container-high border border-outline-variant/40">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrC_AxtUoIz4n1nXeedtn9-2JCyasbR19rx0yHB7gQY_PcbKdLqFSUC2YL2vuhpuTN8XLo-ZJ4qPQgZ0nGx2u-TxOl-BiKmEJd-CY5K1-zWgbeVacodE8wcZh5vgSDORSw6Zm20R44hSUICFNy9q5XHLkV_8dTZA-vDPN-ci7YVqTOR6oPe_SF9XjzM4psqXV70NYRSZhipcVaQ3Qx3c8Z8s_4lzbrGRWwtgU6P3BuCB5AmhXJheiyEBg0XtdrS75Qw-" alt="Miniatura Neon Rain Tokyo" class="w-full h-full object-cover">
+              </div>
+              <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
+                <h2 data-design-text-token="title-sm" class="font-headline text-title-sm text-on-surface leading-snug">Neon Rain Tokyo — Ambient 4K Loop</h2>
+                <span data-design-text-token="mono-sm" class="inline-flex self-start items-center rounded-sm bg-secondary-container px-gutter-sm py-0.5 font-mono text-mono-sm text-on-secondary-container tabular-nums">4K • 60fps • MKV</span>
+              </div>
+              <div class="flex items-center gap-gutter-xs shrink-0">
+                <button type="button" aria-label="Pausar conversão FFmpeg" class="queue-pause-btn inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface-container-high text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">pause</span>
+                </button>
+                <button type="button" aria-label="Cancelar tarefa" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface-container-high text-on-surface-variant hover:text-error hover:bg-surface-container-highest transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs pt-gutter-xs">
+              <div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden">
+                <div class="h-full rounded-full bg-primary" style="width: 42%;"></div>
+              </div>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">FFmpeg 2.4x • Convertendo</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-secondary tabular-nums">42%</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Media Card 3 -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="queue-card rounded-xl bg-surface-container border border-outline-variant/60 p-gutter-md flex flex-col gap-gutter-sm transition-colors duration-state-change">
+            <div class="flex items-start gap-gutter-md">
+              <div class="w-20 h-14 shrink-0 rounded-sm overflow-hidden bg-surface-container-high border border-outline-variant/40">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrA7iNNs0hHKi6N1I7Fnipt_bSiV7yut1yFPcelunNXtDZcXDv3Uc_BrjewTPXvW2_WFnEUtWCn6vTKtL4KH8z5nhTSseExqhDQ3xQqfONR7XGnU8Lx0BJ8X0JpA6fQ2gNWOdqaPzjXlGBA4q43Ur7FOVNz3InvEruxzLZXKgYE_NvJdGjUkoV0Bk2uL-XRJPlPVnpte5RR8VZzWlSQkQzjuMpqYucQgfimOq5GUK4l9DGThfn8ilXAf0b7i5gQ" alt="Miniatura Mastering Analog Synth Stems" class="w-full h-full object-cover">
+              </div>
+              <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
+                <h2 data-design-text-token="title-sm" class="font-headline text-title-sm text-on-surface leading-snug">Mastering Analog Synth Stems Ep. 14</h2>
+                <span data-design-text-token="mono-sm" class="inline-flex self-start items-center rounded-sm bg-secondary-container px-gutter-sm py-0.5 font-mono text-mono-sm text-on-secondary-container tabular-nums">320kbps • MP3</span>
+              </div>
+              <div class="flex items-center gap-gutter-xs shrink-0">
+                <button type="button" aria-label="Pausar download" class="queue-pause-btn inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface-container-high text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">pause</span>
+                </button>
+                <button type="button" aria-label="Cancelar download" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface-container-high text-on-surface-variant hover:text-error hover:bg-surface-container-highest transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs pt-gutter-xs">
+              <div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden">
+                <div class="h-full rounded-full bg-primary" style="width: 91%;"></div>
+              </div>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">8.9 MB/s • Gravando ID3</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-secondary tabular-nums">91%</span>
+              </div>
+            </div>
+          </article>
+
+        </section>
+
+        <!-- Batch Convert Panel (Hidden by default) -->
+        <section id="panel-convert" role="tabpanel" aria-labelledby="tab-convert" hidden class="flex flex-col gap-gutter-md">
+          <article class="rounded-xl bg-surface-container border border-outline-variant/60 p-gutter-md flex flex-col gap-gutter-sm">
+            <div class="flex items-start gap-gutter-md">
+              <div class="w-20 h-14 shrink-0 rounded-sm overflow-hidden bg-surface-container-high border border-outline-variant/40">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrC_AxtUoIz4n1nXeedtn9-2JCyasbR19rx0yHB7gQY_PcbKdLqFSUC2YL2vuhpuTN8XLo-ZJ4qPQgZ0nGx2u-TxOl-BiKmEJd-CY5K1-zWgbeVacodE8wcZh5vgSDORSw6Zm20R44hSUICFNy9q5XHLkV_8dTZA-vDPN-ci7YVqTOR6oPe_SF9XjzM4psqXV70NYRSZhipcVaQ3Qx3c8Z8s_4lzbrGRWwtgU6P3BuCB5AmhXJheiyEBg0XtdrS75Qw-" alt="Miniatura Neon Rain Tokyo" class="w-full h-full object-cover">
+              </div>
+              <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
+                <h2 data-design-text-token="title-sm" class="font-headline text-title-sm text-on-surface leading-snug">Neon Rain Tokyo — Ambient 4K Loop</h2>
+                <span data-design-text-token="mono-sm" class="inline-flex self-start items-center rounded-sm bg-secondary-container px-gutter-sm py-0.5 font-mono text-mono-sm text-on-secondary-container tabular-nums">MKV → MP4 (H.265)</span>
+              </div>
+            </div>
+            <div class="flex flex-col gap-gutter-xs pt-gutter-xs">
+              <div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden">
+                <div class="h-full rounded-full bg-primary" style="width: 42%;"></div>
+              </div>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">FFmpeg 2.4x • Transcodificando</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-secondary tabular-nums">42%</span>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Completed Panel (Hidden by default) -->
+        <section id="panel-completed" role="tabpanel" aria-labelledby="tab-completed" hidden class="flex flex-col gap-gutter-md">
+          <article class="rounded-xl bg-surface-container border border-outline-variant/60 p-gutter-md flex items-center gap-gutter-md">
+            <div class="w-20 h-14 shrink-0 rounded-sm overflow-hidden bg-surface-container-high border border-outline-variant/40">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBGvTpLFsV41ikvG8zXnwWQmyGTW32n4vCAVhCU1_xv3FrCQ2z5MiDCiBLPmKtk8TK2HyWV8YWn88CxtqOtgrfzK-XoMEsHyQ0ZzTygxsgUAex63OjGjVmejQwJ20fXWz95akT2esg3bceQDcB0EsQDKF_XN13HBURD4MOMGIM-Vd34DcP5cLFdiBklnuG-icu_aAVe-zlMhR-6e1nPq4hRP5tTMeTNeX6a2zHVlHPPU_9VRK2jpL18fO6myT0wtntUsPI" alt="Miniatura de download concluído" class="w-full h-full object-cover">
+            </div>
+            <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
+              <h2 data-design-text-token="title-sm" class="font-headline text-title-sm text-on-surface leading-snug">Deep House Live Set — Studio Session</h2>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-success tabular-nums">Concluído • 320kbps • FLAC</span>
+            </div>
+            <span class="material-symbols-outlined text-success text-[22px]" aria-hidden="true">check_circle</span>
+          </article>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- Bottom Sticky Floating Batch Action Bar + Bottom Navigation Bar -->
+    <div class="sticky bottom-0 z-20 flex flex-col gap-gutter-sm bg-surface/95 pt-gutter-sm border-t border-outline-variant/40">
+
+      <!-- Floating Action Bar for Batch Operations -->
+      <div class="px-page-margin">
+        <div class="rounded-xl bg-surface-container-high border border-outline-variant/70 p-gutter-sm grid grid-cols-[auto_1fr_auto] gap-gutter-xs shadow-lg">
+          <button id="select-all-btn" type="button" class="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-secondary-container text-on-secondary-container px-gutter-md py-gutter-sm font-label text-label-sm transition-colors duration-state-change hover:bg-primary-container">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">select_all</span>
+            <span data-design-text-token="label-sm">Selecionar Tudo</span>
+          </button>
+
+          <button id="batch-convert-btn" type="button" class="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-surface-container text-on-surface px-gutter-sm py-gutter-sm font-label text-label-sm border border-outline-variant/60 transition-colors duration-state-change hover:bg-surface-container-highest">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">transform</span>
+            <span data-design-text-token="label-sm">Converter Formato</span>
+          </button>
+
+          <button id="start-all-btn" type="button" class="inline-flex items-center justify-center gap-gutter-xs rounded-full bg-primary text-on-primary px-gutter-md py-gutter-sm font-label text-label-sm transition-colors duration-state-change hover:bg-secondary">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">play_arrow</span>
+            <span data-design-text-token="label-sm">Iniciar Tudo</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Navigation Bar -->
+      <nav aria-label="Navegação principal" class="bg-surface-container-low border-t border-outline-variant/50 px-gutter-lg py-gutter-sm grid grid-cols-3 gap-gutter-sm">
+        <a href="../downloader-home/DownloaderHome.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Início</span>
+        </a>
+
+        <a href="./DownloadsBatchQueue.html" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-lg bg-primary-container/60 text-on-primary-container transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">downloading</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Fila</span>
+        </a>
+
+        <a href="../app-settings/AppSettings.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs rounded-lg text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">settings</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Ajustes</span>
+        </a>
+      </nav>
+
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      var tabs = [
+        { btn: document.getElementById('tab-active'), panel: document.getElementById('panel-active') },
+        { btn: document.getElementById('tab-convert'), panel: document.getElementById('panel-convert') },
+        { btn: document.getElementById('tab-completed'), panel: document.getElementById('panel-completed') }
+      ];
+
+      tabs.forEach(function (item, idx) {
+        item.btn.addEventListener('click', function () {
+          tabs.forEach(function (t, i) {
+            var active = i === idx;
+            t.btn.setAttribute('aria-selected', String(active));
+            t.btn.tabIndex = active ? 0 : -1;
+            t.panel.hidden = !active;
+            if (active) {
+              t.btn.className = 'rounded-full bg-primary text-on-primary py-gutter-sm px-gutter-sm font-label text-label-md text-center transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+            } else {
+              t.btn.className = 'rounded-full bg-transparent text-on-surface-variant py-gutter-sm px-gutter-sm font-label text-label-md text-center transition-colors duration-state-change ease-state-change hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary';
+            }
+          });
+        });
+      });
+
+      var selectAllBtn = document.getElementById('select-all-btn');
+      var allSelected = false;
+      selectAllBtn.addEventListener('click', function () {
+        allSelected = !allSelected;
+        document.querySelectorAll('.queue-card').forEach(function (card) {
+          if (allSelected) {
+            card.classList.add('border-primary', 'ring-1', 'ring-primary/50');
+          } else {
+            card.classList.remove('border-primary', 'ring-1', 'ring-primary/50');
+          }
+        });
+      });
+
+      document.querySelectorAll('.queue-pause-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var icon = btn.querySelector('.material-symbols-outlined');
+          icon.textContent = icon.textContent.trim() === 'pause' ? 'play_arrow' : 'pause';
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

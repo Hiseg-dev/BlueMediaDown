@@ -15,6 +15,8 @@ def _pythonw_path():
 
 
 def _command():
+    if getattr(sys, "frozen", False):
+        return f'"{sys.executable}" --tray'
     main_py = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bluemedia.py")
     return f'"{_pythonw_path()}" "{main_py}" --tray'
 

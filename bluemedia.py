@@ -39,12 +39,55 @@ _PROGRESS_PREFIXES = (
 )
 
 
+def _resource_dir():
+    return getattr(sys, "_MEIPASS", BASE_DIR)
+
+
+def _log_dir():
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(os.path.abspath(sys.executable))
+    return BASE_DIR
+
+
 def load_icon():
+    base = _resource_dir()
     for name in ("icon.ico", "icon.png"):
-        path = os.path.join(BASE_DIR, "assets", name)
+        path = os.path.join(base, "assets", name)
         if os.path.exists(path):
             return QIcon(path)
     return QIcon()
+
+
+def _setup_streams():
+    """Garante saída de log quando não há console confiável.
+
+    Sob pythonw ou executável PyInstaller (--windowed) não há console; o handle
+    pode fechar e esconder tracebacks. Redirecionamos stdout/stderr para
+    bluemedia.log. Também cobre o caso em que os streams são None.
+    """
+    is_windowed = (os.path.basename(sys.executable).lower().startswith("pythonw")
+                   or getattr(sys, "frozen", False))
+    if not is_windowed and sys.stdout is not None and sys.stderr is not None:
+        return
+
+    log_path = os.path.join(_log_dir(), "bluemedia.log")
+    try:
+        stream = open(log_path, "a", encoding="utf-8", buffering=1)
+    except OSError:
+        stream = open(os.devnull, "w", encoding="utf-8")
+
+    sys.stdout = stream
+    sys.stderr = stream
+
+    def _hook(exc_type, exc, tb):
+        import traceback
+        traceback.print_exception(exc_type, exc, tb, file=sys.stderr)
+        try:
+            sys.stderr.flush()
+        except Exception:
+            pass
+
+    sys.excepthook = _hook
 
 
 class _StdWriter:
@@ -1082,6 +1125,8 @@ class BlueMediaDown(QMainWindow):
 
 
 def main():
+    _setup_streams()
+
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
     app.setWindowIcon(load_icon())
