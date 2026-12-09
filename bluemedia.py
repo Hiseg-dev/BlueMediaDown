@@ -1269,9 +1269,19 @@ class SettingsTab(QWidget):
         grid.addWidget(QLabel("Diretório base:"), 0, 0)
         self.base_edit = QLineEdit(self.settings.get("base_dir", "musicas"))
         grid.addWidget(self.base_edit, 0, 1)
+        self.btn_base = QPushButton("...")
+        self.btn_base.setObjectName("Browse")
+        self.btn_base.setFixedWidth(40)
+        self.btn_base.clicked.connect(lambda: self.browse_dir(self.base_edit))
+        grid.addWidget(self.btn_base, 0, 2)
         grid.addWidget(QLabel("Pasta dos vídeos:"), 1, 0)
         self.video_edit = QLineEdit(self.settings.get("video_dir", "videos"))
         grid.addWidget(self.video_edit, 1, 1)
+        self.btn_video = QPushButton("...")
+        self.btn_video.setObjectName("Browse")
+        self.btn_video.setFixedWidth(40)
+        self.btn_video.clicked.connect(lambda: self.browse_dir(self.video_edit))
+        grid.addWidget(self.btn_video, 1, 2)
         grid.addWidget(QLabel("FPS:"), 2, 0)
         self.fps_combo = QComboBox()
         self.fps_combo.addItems(list(core.OPCOES_FPS))
@@ -1308,6 +1318,12 @@ class SettingsTab(QWidget):
         save_row.addWidget(btn_save)
         outer.addLayout(save_row)
         outer.addStretch(1)
+
+    def browse_dir(self, edit):
+        start = edit.text().strip() or BASE_DIR
+        path = QFileDialog.getExistingDirectory(self, "Selecionar pasta", start)
+        if path:
+            edit.setText(path)
 
     def import_cookies(self):
         path, _ = QFileDialog.getOpenFileName(
