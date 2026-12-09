@@ -56,8 +56,14 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
                 )
             } catch (e: Exception) {
                 android.util.Log.e("BlueMediaDown", "resolve", e)
-                val message = App.initError?.let { "Init: $it" } ?: (e.message ?: e.toString())
-                _metadata.value = MediaPreview("Falha ao buscar", message, "--:--")
+                val raw = App.initError?.let { "Init: $it" } ?: (e.message ?: e.toString())
+                val low = raw.lowercase()
+                val hint = if (listOf("login", "cookies", "private", "sign in", "rate-limit", "rate limit", "empty media", "not a bot").any { low.contains(it) }) {
+                    "\n\nSe for Instagram/Facebook/X, importe cookies em Ajustes."
+                } else {
+                    ""
+                }
+                _metadata.value = MediaPreview("Falha ao buscar", raw + hint, "--:--")
             } finally {
                 _resolving.value = false
             }

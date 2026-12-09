@@ -7,6 +7,7 @@ import android.util.Log
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import com.yausername.youtubedl_android.mapper.VideoInfo
+import com.bluemedia.down.util.Cookies
 import java.io.File
 
 data class DownloadSpec(
@@ -44,6 +45,9 @@ object DownloadEngine {
         val request = YoutubeDLRequest(url).apply {
             addOption("--no-warnings")
             addOption("--no-playlist")
+            Cookies.file(context).takeIf { it.exists() && it.length() > 0 }?.let {
+                addOption("--cookies", it.absolutePath)
+            }
         }
         return try {
             YoutubeDL.getInstance().getInfo(request)
@@ -73,6 +77,9 @@ object DownloadEngine {
         val req = YoutubeDLRequest(spec.url)
         req.addOption("--no-mtime")
         req.addOption("--no-warnings")
+        Cookies.file(context).takeIf { it.exists() && it.length() > 0 }?.let {
+            req.addOption("--cookies", it.absolutePath)
+        }
         req.addOption("--print", "after_move:filepath")
         req.addOption("-o", template.absolutePath)
         if (!spec.isPlaylist) {

@@ -2,7 +2,7 @@
 
 ## Android (APK sideload)
 
-Baixe `BlueMediaDowns-0.1.2-android.apk` em **Releases** e instale.
+Baixe `BlueMediaDowns-0.1.5-android.apk` em **Releases** e instale.
 
 1. Se vocÃª instalou a versÃ£o **debug** (0.1.0), **desinstale antes** â€” a assinatura mudou,
    entÃ£o o Android nÃ£o deixa substituir por cima.
@@ -21,12 +21,12 @@ Baixe `BlueMediaDowns-0.1.2-android.apk` em **Releases** e instale.
 
 ### Via ADB (sem os diÃ¡logos do Play Protect)
 ```bat
-adb install -r BlueMediaDowns-0.1.2-android.apk
+adb install -r BlueMediaDowns-0.1.5-android.apk
 ```
 
 ## Windows (desktop)
 
-Baixe `BlueMediaDown-0.1.2-windows.zip`, extraia e execute `BlueMediaDown.exe`.
+Baixe `BlueMediaDown-0.1.5-windows.zip`, extraia e execute `BlueMediaDown.exe`.
 Requer **FFmpeg no PATH** (https://www.gyan.dev/ffmpeg/builds/). O `yt-dlp.exe` jÃ¡ vem junto.
 
 ## DistribuiÃ§Ã£o
