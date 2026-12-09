@@ -21,6 +21,14 @@ data class DownloadSpec(
     val isPlaylist: Boolean,
 )
 
+data class ResolvedMedia(
+    val title: String,
+    val uploader: String,
+    val durationSec: Int,
+    val thumbnail: String?,
+    val aspectRatio: Float,
+)
+
 object DownloadEngine {
 
     fun outputDir(context: Context, isAudio: Boolean): File {
@@ -41,7 +49,18 @@ object DownloadEngine {
         return target
     }
 
-    fun resolve(context: Context, url: String): VideoInfo {
+    fun resolve(context: Context, url: String): ResolvedMedia {
+        if (KwaiScraper.isKwai(url)) {
+            val info = KwaiScraper.fetch(url)
+            return ResolvedMedia(
+                title = info.title.ifBlank { "Vídeo do Kwai" },
+                uploader = info.uploader,
+                durationSec = info.durationSec,
+                thumbnail = info.thumbnail,
+                aspectRatio = 9f / 16f,
+            )
+        }
+
         val request = YoutubeDLRequest(url).apply {
             addOption("--no-warnings")
             addOption("--no-playlist")
@@ -49,7 +68,7 @@ object DownloadEngine {
                 addOption("--cookies", it.absolutePath)
             }
         }
-        return try {
+        val video: VideoInfo = try {
             YoutubeDL.getInstance().getInfo(request)
         } catch (first: Exception) {
             Log.e("BlueMediaDown", "resolve falhou; atualizando yt-dlp", first)
@@ -58,6 +77,21 @@ object DownloadEngine {
             }.onFailure { Log.e("BlueMediaDown", "update yt-dlp falhou", it) }
             YoutubeDL.getInstance().getInfo(request)
         }
+
+        val width = video.width
+        val height = video.height
+        val aspect = if (width > 0 && height > 0) {
+            (width.toFloat() / height.toFloat()).coerceIn(0.4f, 2.5f)
+        } else {
+            16f / 9f
+        }
+        return ResolvedMedia(
+            title = video.title ?: url,
+            uploader = video.uploader ?: "",
+            durationSec = if (video.duration > 0) video.duration else 0,
+            thumbnail = video.thumbnail,
+            aspectRatio = aspect,
+        )
     }
 
     fun download(
@@ -66,6 +100,9 @@ object DownloadEngine {
         processId: String,
         onProgress: (Float, String) -> Unit,
     ): File? {
+        if (KwaiScraper.isKwai(spec.url)) {
+            return downloadKwai(context, spec, onProgress)
+        }
         val outDir = outputDir(context, spec.isAudio)
         val trimTag = buildTrimTag(spec)
         val template = if (spec.isPlaylist) {
@@ -146,11 +183,17 @@ object DownloadEngine {
         return finalizeName(result, spec)
     }
 
-    private fun finalizeName(file: File, spec: DownloadSpec): File {
+    private fun finalizeName(file: File, spec: DownloadSpec, includeTrim: Boolean = false): File {
         val audioKbps = spec.bitrate.removeSuffix("kbps").toIntOrNull() ?: 128
-        val tag = if (spec.isAudio) "${audioKbps}k" else spec.resolution
+        val parts = mutableListOf<String>()
+        parts += if (spec.isAudio) "${audioKbps}k" else spec.resolution
+        if (includeTrim) {
+            val trim = buildTrimTag(spec).removePrefix("_")
+            if (trim.isNotEmpty()) parts += trim
+        }
+        val tag = parts.joinToString("_")
         var base = file.nameWithoutExtension
-        base = base.removeSuffix(".conv").removeSuffix("_compact")
+        base = base.removeSuffix(".conv").removeSuffix("_compact").removeSuffix(".out")
         val target = uniqueTarget(File(file.parentFile, "${base}_${tag}.${file.extension}"))
         if (target.absolutePath == file.absolutePath) return file
         return try {
@@ -164,6 +207,90 @@ object DownloadEngine {
         } catch (e: Exception) {
             file
         }
+    }
+
+    private fun downloadKwai(
+        context: Context,
+        spec: DownloadSpec,
+        onProgress: (Float, String) -> Unit,
+    ): File? {
+        val outDir = outputDir(context, spec.isAudio)
+        val info = runCatching { KwaiScraper.fetch(spec.url) }.getOrNull() ?: return null
+        val safeTitle = sanitize(info.title).ifBlank { "kwai_video" }
+        val raw = File(outDir, "$safeTitle.kwai.mp4")
+        runCatching { raw.delete() }
+        onProgress(0f, "Baixando do Kwai...")
+        if (!KwaiScraper.downloadFirst(info.directUrls, info.webpageUrl, raw)) {
+            return null
+        }
+        onProgress(1f, "Processando...")
+        return postProcessKwai(context, spec, raw, safeTitle, onProgress)
+    }
+
+    private fun postProcessKwai(
+        context: Context,
+        spec: DownloadSpec,
+        raw: File,
+        safeTitle: String,
+        onProgress: (Float, String) -> Unit,
+    ): File? {
+        val audioKbps = spec.bitrate.removeSuffix("kbps").toIntOrNull() ?: 128
+        val fpsInt = if (spec.fps == "original") null else spec.fps.removeSuffix("fps").toIntOrNull()
+        val scaleHeight = if (!spec.isAudio && spec.resolution == "360p") 360 else null
+        val trimStart = spec.trimStartSec
+        val trimEnd = spec.trimEndSec
+        val needsFfmpeg = spec.isAudio || scaleHeight != null || fpsInt != null || audioKbps < 128 ||
+            trimStart != null || trimEnd != null
+
+        if (!needsFfmpeg) {
+            return finalizeName(raw, spec, includeTrim = true)
+        }
+
+        val ext = if (spec.isAudio) "mp3" else "mp4"
+        val out = File(raw.parentFile, "$safeTitle.out.$ext")
+        runCatching { out.delete() }
+
+        val args = mutableListOf("-y", "-hide_banner")
+        if (trimStart != null) args += listOf("-ss", trimStart.toString())
+        args += listOf("-i", raw.absolutePath)
+        if (trimStart != null && trimEnd != null) {
+            args += listOf("-t", (trimEnd - trimStart).coerceAtLeast(1).toString())
+        }
+
+        if (spec.isAudio) {
+            args += listOf("-vn", "-c:a", "libmp3lame", "-b:a", "${audioKbps}k", out.absolutePath)
+        } else {
+            val reencode = scaleHeight != null || fpsInt != null
+            if (reencode) {
+                val video = mutableListOf("-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-pix_fmt", "yuv420p")
+                if (scaleHeight != null) {
+                    video += listOf("-vf", scaleFilter(scaleHeight))
+                    if (scaleHeight <= 480) video += listOf("-profile:v", "baseline", "-level", "3.1")
+                }
+                if (fpsInt != null) video += listOf("-r", fpsInt.toString())
+                args += video
+            } else {
+                args += listOf("-c:v", "copy")
+            }
+            args += listOf("-c:a", "aac", "-b:a", "${audioKbps}k", "-movflags", "+faststart", out.absolutePath)
+        }
+
+        val ok = runFfmpeg(context, args) { line -> onProgress(1f, line.trim().take(90)) }
+        return if (ok && out.exists()) {
+            runCatching { raw.delete() }
+            finalizeName(out, spec, includeTrim = true)
+        } else {
+            finalizeName(raw, spec, includeTrim = true)
+        }
+    }
+
+    private fun sanitize(name: String): String {
+        var value = name.replace(Regex("[<>:\"/\\\\|?*\\x00-\\x1f]"), "_")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+            .trim('.', ' ')
+        if (value.length > 80) value = value.substring(0, 80)
+        return value
     }
 
     private fun buildTrimTag(spec: DownloadSpec): String {
