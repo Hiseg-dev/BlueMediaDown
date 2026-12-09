@@ -13,6 +13,11 @@ videos/
 # Logs
 *.log
 
+# Configurações, fila e cookies locais do usuário
+settings.json
+queue.json
+cookies.txt
+
 # Atalho gerado pelo launcher
 *.lnk
 

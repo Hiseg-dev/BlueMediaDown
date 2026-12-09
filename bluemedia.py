@@ -12,18 +12,21 @@ import shutil
 import subprocess
 from urllib.parse import urlparse, parse_qs, urlencode, urlunparse
 
-from PyQt6.QtCore import Qt, QThread, pyqtSignal
-from PyQt6.QtGui import QIcon, QFont, QTextCursor, QAction
+from PyQt6.QtCore import Qt, QThread, pyqtSignal, QUrl
+from PyQt6.QtGui import QIcon, QFont, QTextCursor, QAction, QDesktopServices
 from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout,
     QLabel, QLineEdit, QPushButton, QComboBox, QPlainTextEdit, QFileDialog,
     QGroupBox, QMessageBox, QCheckBox, QTabWidget, QProgressBar,
     QScrollArea, QFrame, QSystemTrayIcon, QMenu,
+    QListWidget, QListWidgetItem, QAbstractItemView, QDialog, QDialogButtonBox,
 )
 
 import theme
 import core
 import autostart
+import dstore
+import queue_manager
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -440,8 +443,10 @@ def scan_videos(input_dir, recursive, out_dir):
 
 
 class DownloadTab(QWidget):
-    def __init__(self, parent=None):
+    def __init__(self, queue_manager=None, settings=None, parent=None):
         super().__init__(parent)
+        self.queue_manager = queue_manager
+        self.settings = settings or dstore.load_settings()
         self.worker = None
         self.m3u_worker = None
 
@@ -458,6 +463,19 @@ class DownloadTab(QWidget):
         outer.addWidget(self.status)
 
         outer.addWidget(self._build_log(), 1)
+        self.apply_settings(self.settings)
+
+    def apply_settings(self, settings):
+        self.settings = settings or {}
+        try:
+            if self.base_edit.text().strip() in ("", "musicas"):
+                self.base_edit.setText(self.settings.get("base_dir", "musicas"))
+            if self.video_edit.text().strip() in ("", "videos"):
+                self.video_edit.setText(self.settings.get("video_dir", "videos"))
+            self.fps_combo.setCurrentText(self.settings.get("fps", "30"))
+            self.audio_combo.setCurrentText(self.settings.get("audio", "128k"))
+        except Exception:
+            pass
 
     def _build_source(self):
         box = QGroupBox("Fonte")
@@ -472,6 +490,9 @@ class DownloadTab(QWidget):
         layout.addLayout(row)
 
         buttons = QHBoxLayout()
+        self.btn_select = QPushButton("Selecionar vídeos da playlist")
+        self.btn_select.clicked.connect(self.select_playlist)
+        buttons.addWidget(self.btn_select)
         buttons.addStretch(1)
         self.btn_load_m3u = QPushButton("Carregar M3U")
         self.btn_load_m3u.clicked.connect(self.load_m3u)
@@ -685,18 +706,69 @@ class DownloadTab(QWidget):
         fps = self.fps_combo.currentText() if modo != "mp3" else None
         audio = self.audio_combo.currentText() if modo != "mp3" else None
 
-        self._set_busy(True)
-        self.log.clear()
-        self.append_log(f"Iniciando download ({modo.upper()}) para:\n{url}\n\n")
-        self.update_status(f"Baixando ({modo.upper()})...", "info")
+        spec = {
+            "url": url,
+            "base_dir": base,
+            "video_dir": video_dir,
+            "start": start,
+            "end": end,
+            "modo": modo,
+            "fps": fps,
+            "audio": audio,
+            "single_video": single_video,
+            "cookies_path": (self.settings or {}).get("cookies_path", ""),
+        }
 
-        self.worker = DownloadWorker(
-            url, base, start, end, modo,
-            fps=fps, audio=audio, video_dir=video_dir, single_video=single_video,
-        )
-        self.worker.log.connect(self.append_log)
-        self.worker.done.connect(self.on_download_done)
-        self.worker.start()
+        if self.queue_manager is not None:
+            self.queue_manager.add(spec, modo=modo)
+            self.append_log(f"Adicionado à fila ({modo.upper()}):\n{url}\n\n")
+            self.update_status(f"Adicionado à fila ({modo.upper()}).", "ok")
+        else:
+            self.append_log("Fila indisponível.\n")
+            self.update_status("Fila indisponível.", "error")
+
+    def select_playlist(self):
+        url = self.url_edit.text().strip()
+        if not url or url.startswith("bf:"):
+            self.append_log("Informe a URL de uma playlist para selecionar vídeos.\n")
+            self.update_status("Informe a URL de uma playlist.", "error")
+            return
+        self.btn_select.setEnabled(False)
+        self.update_status("Carregando playlist...", "info")
+        cookies = (self.settings or {}).get("cookies_path", "")
+        self.fetch_worker = FetchPlaylistWorker(url, cookies)
+        self.fetch_worker.done.connect(self.on_playlist_loaded)
+        self.fetch_worker.start()
+
+    def on_playlist_loaded(self, entries):
+        self.btn_select.setEnabled(True)
+        if not entries:
+            self.append_log("Não foi possível listar vídeos dessa playlist.\n")
+            self.update_status("Playlist vazia/indisponível.", "error")
+            return
+        dialog = PlaylistDialog(entries, self)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        modo = dialog.mode()
+        urls = dialog.selected_urls()
+        titles = dialog.selected_titles()
+        if not urls:
+            return
+        base = self.base_edit.text().strip() or "musicas"
+        video_dir = self.video_edit.text().strip() or "videos"
+        fps = self.fps_combo.currentText() if modo != "mp3" else None
+        audio = self.audio_combo.currentText() if modo != "mp3" else None
+        cookies_path = (self.settings or {}).get("cookies_path", "")
+        if self.queue_manager is not None:
+            for title, u in zip(titles, urls):
+                spec = {
+                    "url": u, "base_dir": base, "video_dir": video_dir,
+                    "start": "", "end": "", "modo": modo, "fps": fps, "audio": audio,
+                    "single_video": True, "cookies_path": cookies_path, "title": title,
+                }
+                self.queue_manager.add(spec, title=title, modo=modo)
+        self.append_log(f"{len(urls)} vídeo(s) adicionados à fila ({modo.upper()}).\n")
+        self.update_status(f"{len(urls)} vídeo(s) na fila.", "ok")
 
     def on_download_done(self, ok, modo):
         self._set_busy(False)
@@ -962,6 +1034,345 @@ class ConvertTab(QWidget):
         return self.worker is not None and self.worker.isRunning()
 
 
+class FetchPlaylistWorker(QThread):
+    done = pyqtSignal(list)
+
+    def __init__(self, url, cookies_path=""):
+        super().__init__()
+        self.url = url
+        self.cookies_path = cookies_path
+
+    def run(self):
+        entries = []
+        try:
+            entries = core.fetch_playlist_entries(self.url, self.cookies_path or None)
+        except Exception:
+            entries = []
+        self.done.emit(entries)
+
+
+class PlaylistDialog(QDialog):
+    def __init__(self, entries, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Selecionar vídeos da playlist")
+        self.resize(560, 580)
+        self.setStyleSheet(theme.MAIN_STYLE)
+        self.entries = entries
+
+        layout = QVBoxLayout(self)
+        layout.addWidget(QLabel("Marque os vídeos e escolha o formato:"))
+
+        self.list_widget = QListWidget()
+        self.list_widget.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+        for entry in entries:
+            item = QListWidgetItem(entry.get("title") or entry.get("url") or "")
+            item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(Qt.CheckState.Checked)
+            item.setData(Qt.ItemDataRole.UserRole, entry)
+            self.list_widget.addItem(item)
+        layout.addWidget(self.list_widget, 1)
+
+        controls = QHBoxLayout()
+        btn_all = QPushButton("Marcar todos")
+        btn_all.clicked.connect(lambda: self._set_all(True))
+        btn_none = QPushButton("Desmarcar")
+        btn_none.clicked.connect(lambda: self._set_all(False))
+        controls.addWidget(btn_all)
+        controls.addWidget(btn_none)
+        controls.addStretch(1)
+        controls.addWidget(QLabel("Formato:"))
+        self.mode_combo = QComboBox()
+        self.mode_combo.addItems(["MP3", "360p", "720p"])
+        controls.addWidget(self.mode_combo)
+        layout.addLayout(controls)
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.button(QDialogButtonBox.StandardButton.Ok).setText("Adicionar à fila")
+        buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("Cancelar")
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def _set_all(self, checked):
+        state = Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked
+        for i in range(self.list_widget.count()):
+            self.list_widget.item(i).setCheckState(state)
+
+    def mode(self):
+        return {"MP3": "mp3", "360p": "360p", "720p": "720p"}[self.mode_combo.currentText()]
+
+    def _selected(self):
+        result = []
+        for i in range(self.list_widget.count()):
+            item = self.list_widget.item(i)
+            if item.checkState() == Qt.CheckState.Checked:
+                result.append(item.data(Qt.ItemDataRole.UserRole))
+        return result
+
+    def selected_urls(self):
+        return [e.get("url") for e in self._selected() if e.get("url")]
+
+    def selected_titles(self):
+        return [e.get("title") or e.get("url") for e in self._selected() if e.get("url")]
+
+
+class QueueTab(QWidget):
+    def __init__(self, manager, parent=None):
+        super().__init__(parent)
+        self.manager = manager
+        self._rows = {}
+
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(20, 16, 20, 16)
+        outer.setSpacing(12)
+
+        header = QHBoxLayout()
+        title = QLabel("Fila de downloads")
+        title.setObjectName("Title")
+        header.addWidget(title)
+        header.addStretch(1)
+        self.btn_clear = QPushButton("Limpar concluídos")
+        self.btn_clear.clicked.connect(self.manager.clear_finished)
+        header.addWidget(self.btn_clear)
+        outer.addLayout(header)
+
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll.setStyleSheet(
+            "QScrollArea{background:#1e1e24;border:none;}"
+            "QScrollArea > QWidget > QWidget{background:transparent;}"
+        )
+        self.container = QWidget()
+        self.rows_layout = QVBoxLayout(self.container)
+        self.rows_layout.setSpacing(10)
+        self.rows_layout.addStretch(1)
+        self.scroll.setWidget(self.container)
+        outer.addWidget(self.scroll, 1)
+
+        self.empty = QLabel("Nenhum download na fila.")
+        self.empty.setStyleSheet(f"color: {theme.MUTED};")
+        outer.addWidget(self.empty)
+
+        self.manager.changed.connect(self.rebuild)
+        self.manager.taskUpdated.connect(self.update_row)
+        self.rebuild()
+
+    def rebuild(self):
+        while self.rows_layout.count() > 1:
+            item = self.rows_layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.deleteLater()
+        self._rows = {}
+        order = {"running": 0, "queued": 1}
+        tasks = sorted(self.manager.tasks, key=lambda t: order.get(t.get("status"), 2))
+        for task in tasks:
+            self._add_row(task)
+        self.empty.setVisible(len(tasks) == 0)
+
+    def _add_row(self, task):
+        box = QGroupBox(task.get("title") or task.get("spec", {}).get("url", ""))
+        layout = QVBoxLayout(box)
+        layout.setSpacing(6)
+
+        meta = QLabel(self._meta_text(task))
+        meta.setStyleSheet(f"color: {theme.MUTED}; font-size: 11px;")
+        layout.addWidget(meta)
+
+        bar = QProgressBar()
+        bar.setRange(0, 100)
+        bar.setValue(int((task.get("progress") or 0) * 100))
+        layout.addWidget(bar)
+
+        detail = QLabel(task.get("detail", ""))
+        detail.setWordWrap(True)
+        detail.setStyleSheet(f"color: {theme.MUTED}; font-size: 11px;")
+        layout.addWidget(detail)
+
+        row = QHBoxLayout()
+        row.addStretch(1)
+        output = task.get("output", "")
+        if output and os.path.exists(output):
+            btn_open = QPushButton("Abrir arquivo")
+            btn_open.clicked.connect(lambda _=False, p=output: QDesktopServices.openUrl(QUrl.fromLocalFile(p)))
+            row.addWidget(btn_open)
+            btn_folder = QPushButton("Abrir pasta")
+            btn_folder.clicked.connect(lambda _=False, p=output: QDesktopServices.openUrl(QUrl.fromLocalFile(os.path.dirname(p))))
+            row.addWidget(btn_folder)
+        if task.get("status") != "running":
+            btn_remove = QPushButton("Remover")
+            btn_remove.clicked.connect(lambda _=False, i=task.get("id"): self.manager.remove(i))
+            row.addWidget(btn_remove)
+        layout.addLayout(row)
+
+        self.rows_layout.insertWidget(self.rows_layout.count() - 1, box)
+        self._rows[task.get("id")] = (meta, bar, detail, box)
+
+    def update_row(self, tid):
+        existing = self._rows.get(tid)
+        task = next((t for t in self.manager.tasks if t.get("id") == tid), None)
+        if existing is None or task is None:
+            self.rebuild()
+            return
+        meta, bar, detail, box = existing
+        bar.setValue(int((task.get("progress") or 0) * 100))
+        detail.setText(task.get("detail", ""))
+        meta.setText(self._meta_text(task))
+        if task.get("status") in ("done", "error"):
+            self.rebuild()
+
+    def _meta_text(self, task):
+        status = {"queued": "Na fila", "running": "Baixando...", "done": "Concluído", "error": "Erro"}
+        return f"{(task.get('modo') or '').upper()} • {status.get(task.get('status'), task.get('status') or '')}"
+
+
+class SettingsTab(QWidget):
+    def __init__(self, settings=None, on_saved=None, parent=None):
+        super().__init__(parent)
+        self.settings = settings or dstore.load_settings()
+        self.on_saved = on_saved
+        self.cookies_path = self.settings.get("cookies_path", "")
+
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(20, 16, 20, 16)
+        outer.setSpacing(12)
+
+        header = QLabel("Configurações")
+        header.setObjectName("Title")
+        outer.addWidget(header)
+
+        cookies_box = QGroupBox("Cookies (login p/ Instagram, Facebook, X, TikTok)")
+        cl = QVBoxLayout(cookies_box)
+        intro = QLabel("Importe um cookies.txt (formato Netscape) para sites que exigem login.")
+        intro.setWordWrap(True)
+        intro.setStyleSheet(f"color: {theme.MUTED};")
+        cl.addWidget(intro)
+        crow = QHBoxLayout()
+        self.cookies_edit = QLineEdit(self.cookies_path)
+        self.cookies_edit.setReadOnly(True)
+        self.cookies_edit.setPlaceholderText("Nenhum arquivo importado")
+        crow.addWidget(self.cookies_edit, 1)
+        btn_import = QPushButton("Importar cookies.txt")
+        btn_import.clicked.connect(self.import_cookies)
+        crow.addWidget(btn_import)
+        btn_remove = QPushButton("Remover")
+        btn_remove.clicked.connect(self.clear_cookies)
+        crow.addWidget(btn_remove)
+        cl.addLayout(crow)
+        outer.addWidget(cookies_box)
+
+        defaults_box = QGroupBox("Padrões de download")
+        grid = QGridLayout(defaults_box)
+        grid.addWidget(QLabel("Diretório base:"), 0, 0)
+        self.base_edit = QLineEdit(self.settings.get("base_dir", "musicas"))
+        grid.addWidget(self.base_edit, 0, 1)
+        grid.addWidget(QLabel("Pasta dos vídeos:"), 1, 0)
+        self.video_edit = QLineEdit(self.settings.get("video_dir", "videos"))
+        grid.addWidget(self.video_edit, 1, 1)
+        grid.addWidget(QLabel("FPS:"), 2, 0)
+        self.fps_combo = QComboBox()
+        self.fps_combo.addItems(list(core.OPCOES_FPS))
+        self.fps_combo.setCurrentText(self.settings.get("fps", "30"))
+        grid.addWidget(self.fps_combo, 2, 1)
+        grid.addWidget(QLabel("Áudio:"), 3, 0)
+        self.audio_combo = QComboBox()
+        self.audio_combo.addItems(list(core.OPCOES_AUDIO))
+        self.audio_combo.setCurrentText(self.settings.get("audio", "128k"))
+        grid.addWidget(self.audio_combo, 3, 1)
+        grid.addWidget(QLabel("Preset de vídeo:"), 4, 0)
+        self.preset_combo = QComboBox()
+        self.preset_combo.addItems(["ultrafast", "superfast", "veryfast", "faster", "fast", "medium"])
+        self.preset_combo.setCurrentText(self.settings.get("preset", "ultrafast"))
+        grid.addWidget(self.preset_combo, 4, 1)
+        grid.setColumnStretch(1, 1)
+        outer.addWidget(defaults_box)
+
+        autorow = QHBoxLayout()
+        btn_auto = QPushButton("Preset Autorrádio (23fps · 96k)")
+        btn_auto.clicked.connect(self.apply_autoradio)
+        autorow.addWidget(btn_auto)
+        autorow.addStretch(1)
+        outer.addLayout(autorow)
+
+        save_row = QHBoxLayout()
+        save_row.addStretch(1)
+        self.status = QLabel("")
+        self.status.setStyleSheet(f"color: {theme.MUTED};")
+        save_row.addWidget(self.status)
+        btn_save = QPushButton("Salvar configurações")
+        btn_save.setObjectName("Primary")
+        btn_save.clicked.connect(self.save)
+        save_row.addWidget(btn_save)
+        outer.addLayout(save_row)
+        outer.addStretch(1)
+
+    def import_cookies(self):
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Selecionar cookies.txt", BASE_DIR, "Cookies (*.txt);;Todos os arquivos (*)"
+        )
+        if not path:
+            return
+        dest = os.path.join(BASE_DIR, "cookies.txt")
+        try:
+            shutil.copyfile(path, dest)
+            self.cookies_path = dest
+            self.cookies_edit.setText(dest)
+            self.settings["cookies_path"] = dest
+            dstore.save_settings(self.settings)
+            if self.on_saved:
+                self.on_saved(self.settings)
+            self._ok("Cookies importados.")
+        except Exception as exc:
+            self._err(f"Falha ao importar: {exc}")
+
+    def clear_cookies(self):
+        path = self.settings.get("cookies_path") or os.path.join(BASE_DIR, "cookies.txt")
+        try:
+            if path and os.path.exists(path):
+                os.remove(path)
+        except Exception:
+            pass
+        self.cookies_path = ""
+        self.cookies_edit.clear()
+        self.settings["cookies_path"] = ""
+        dstore.save_settings(self.settings)
+        if self.on_saved:
+            self.on_saved(self.settings)
+        self._ok("Cookies removidos.")
+
+    def apply_autoradio(self):
+        if self.fps_combo.findText("23") >= 0:
+            self.fps_combo.setCurrentText("23")
+        if self.audio_combo.findText("96k") >= 0:
+            self.audio_combo.setCurrentText("96k")
+        self._ok("Preset autorrádio aplicado. Use 'Baixar Vídeos (360p)'.")
+
+    def save(self):
+        self.settings.update({
+            "base_dir": self.base_edit.text().strip() or "musicas",
+            "video_dir": self.video_edit.text().strip() or "videos",
+            "fps": self.fps_combo.currentText(),
+            "audio": self.audio_combo.currentText(),
+            "preset": self.preset_combo.currentText(),
+            "cookies_path": self.cookies_path,
+        })
+        dstore.save_settings(self.settings)
+        if self.on_saved:
+            self.on_saved(self.settings)
+        self._ok("Configurações salvas.")
+
+    def _ok(self, message):
+        self.status.setText(message)
+        self.status.setStyleSheet(f"color: {theme.OK};")
+
+    def _err(self, message):
+        self.status.setText(message)
+        self.status.setStyleSheet(f"color: {theme.ERROR};")
+
+
 class BlueMediaDown(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -994,12 +1405,19 @@ class BlueMediaDown(QMainWindow):
         header.addStretch(1)
         outer.addLayout(header)
 
-        self.download_tab = DownloadTab()
+        self.settings = dstore.load_settings()
+        self.queue_manager = queue_manager.QueueManager()
+
+        self.download_tab = DownloadTab(self.queue_manager, self.settings)
+        self.queue_tab = QueueTab(self.queue_manager)
         self.convert_tab = ConvertTab()
+        self.settings_tab = SettingsTab(self.settings, on_saved=self._on_settings_saved)
 
         self.tabs = QTabWidget()
         self.tabs.addTab(self._wrap_scroll(self.download_tab), "Download")
+        self.tabs.addTab(self.queue_tab, "Fila")
         self.tabs.addTab(self._wrap_scroll(self.convert_tab), "Conversão em lote")
+        self.tabs.addTab(self._wrap_scroll(self.settings_tab), "Configurações")
         outer.addWidget(self.tabs, 1)
 
         self.setCentralWidget(root)
@@ -1024,8 +1442,12 @@ class BlueMediaDown(QMainWindow):
         act_download.triggered.connect(lambda: self.show_tab(0))
         menu.addAction(act_download)
 
+        act_queue = QAction("Abrir Fila", self)
+        act_queue.triggered.connect(lambda: self.show_tab(1))
+        menu.addAction(act_queue)
+
         act_convert = QAction("Abrir Conversão em lote", self)
-        act_convert.triggered.connect(lambda: self.show_tab(1))
+        act_convert.triggered.connect(lambda: self.show_tab(2))
         menu.addAction(act_convert)
 
         menu.addSeparator()
@@ -1074,7 +1496,12 @@ class BlueMediaDown(QMainWindow):
                                 "Não foi possível alterar o início automático.")
 
     def has_busy_work(self):
-        return self.download_tab.is_busy() or self.convert_tab.is_busy()
+        return (self.queue_manager.busy() or self.download_tab.is_busy()
+                or self.convert_tab.is_busy())
+
+    def _on_settings_saved(self, settings):
+        self.settings = settings
+        self.download_tab.apply_settings(settings)
 
     def quit_app(self):
         if self.has_busy_work():

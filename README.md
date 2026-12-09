@@ -52,11 +52,15 @@ Desktop em **PyQt6** (tema escuro/azul) e Android nativo em **Kotlin / Jetpack C
 
 ## Windows (desktop)
 
-Interface **PyQt6** com tema escuro/azul, duas abas e bandeja do sistema.
+Interface **PyQt6** com tema escuro/azul, múltiplas abas e bandeja do sistema.
 
-- Aba **Download**: URL/M3U, playlist (vídeo único vs completa), recorte, FPS/bitrate, MP3/360p/720p
-- Aba **Conversão em lote**: converte uma pasta para 360p/480p/720p em `convertidos`, com **H.264 baseline**
+- **Download**: URL/M3U, playlist (vídeo único vs completa), **seleção de vídeos da playlist**, recorte, FPS/bitrate, MP3/360p/720p
+- **Fila**: downloads enfileirados com **progresso**, **persistência** (sobrevive a reinício), abrir arquivo/pasta e remover
+- **Conversão em lote**: converte uma pasta para 360p/480p/720p em `convertidos`, com **H.264 baseline**
+- **Configurações**: **cookies.txt** (login p/ Instagram, Facebook, X, TikTok), diretórios padrão, FPS/áudio/preset e **preset autorrádio**
 - **Tray**: fechar minimiza; menu com **Iniciar com o Windows** e **Sair**
+
+> Vários sites/redes sociais usam o **yt-dlp**; para os que exigem login, importe um `cookies.txt` em **Configurações**.
 
 **Instalar**: rode `install.bat` (gera o `.exe` com PyInstaller, baixa o `yt-dlp.exe` e instala em
 `C:\Local\apps\BlueMediaDown`). Requer **FFmpeg no `PATH`**

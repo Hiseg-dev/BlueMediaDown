@@ -184,7 +184,7 @@ def comprimir_video(caminho_entrada, pasta_saida, fps=None, audio_bitrate=None):
 
 def baixar_conteudo(url_conteudo, output_dir_base=".", start_time=None, end_time=None,
                     modo='mp3', fps=None, audio_bitrate=None, pasta_saida_video=None,
-                    single_video=False):
+                    single_video=False, cookies_path=None, on_file=None):
     """Baixa o conteúdo de uma URL (playlist ou vídeo) usando yt-dlp.
 
     Args:
@@ -230,6 +230,9 @@ def baixar_conteudo(url_conteudo, output_dir_base=".", start_time=None, end_time
         "--output-na-placeholder", "",
         "--parse-metadata", r"description:(?P<hashtag>#[0-9A-Za-z_]+)",
     ]
+
+    if cookies_path and os.path.exists(cookies_path):
+        command.extend(["--cookies", cookies_path])
 
     if ffmpeg_executable:
         print(f"ffmpeg encontrado em: {ffmpeg_executable}")
@@ -286,15 +289,25 @@ def baixar_conteudo(url_conteudo, output_dir_base=".", start_time=None, end_time
         arquivos_baixados = [linha.strip() for linha in linhas
                              if linha.strip() and os.path.exists(linha.strip())]
 
+        finais = []
         if modo in ('360p', '720p') and (fps or audio_bitrate):
             if not arquivos_baixados:
                 print("Aviso: não foi possível identificar os arquivos baixados para comprimir.")
             destino_video = pasta_saida_video or diretorio_alvo_final
             for caminho in arquivos_baixados:
-                comprimir_video(caminho, destino_video, fps, audio_bitrate)
+                resultado = comprimir_video(caminho, destino_video, fps, audio_bitrate) or caminho
+                finais.append(resultado)
             print(f"\nVerifique o diretório: {os.path.abspath(destino_video)}")
         else:
+            finais = list(arquivos_baixados)
             print(f"Verifique o diretório: {diretorio_alvo_final}")
+
+        if on_file:
+            for caminho in finais:
+                try:
+                    on_file(caminho)
+                except Exception:
+                    pass
         return True
     except FileNotFoundError:
         print("Erro: yt-dlp não encontrado. Certifique-se de que está instalado e no PATH do sistema.")
@@ -302,3 +315,36 @@ def baixar_conteudo(url_conteudo, output_dir_base=".", start_time=None, end_time
     except Exception as e:
         print(f"Ocorreu um erro inesperado: {e}")
         return False
+
+
+def fetch_playlist_entries(url, cookies_path=None):
+    """Retorna [{title, url}] de uma playlist usando yt-dlp (--flat-playlist)."""
+    cmd = yt_dlp_base_command() + [
+        "--no-warnings",
+        "--ignore-config",
+        "--flat-playlist",
+        "--print", "%(title)s\n%(original_url)s",
+    ]
+    if cookies_path and os.path.exists(cookies_path):
+        cmd.extend(["--cookies", cookies_path])
+    cmd.append(url)
+
+    env = os.environ.copy()
+    if sys.platform == "win32":
+        env["PYTHONIOENCODING"] = "utf-8"
+        env["PYTHONUTF8"] = "1"
+
+    try:
+        res = subprocess.run(
+            cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+            creationflags=SUBPROCESS_CREATION_FLAGS, env=env,
+        )
+    except FileNotFoundError:
+        return []
+
+    entries = []
+    if res.returncode == 0 and res.stdout:
+        lines = [ln.strip() for ln in res.stdout.splitlines() if ln.strip()]
+        for i in range(0, len(lines) - 1, 2):
+            entries.append({"title": lines[i], "url": lines[i + 1]})
+    return entries
