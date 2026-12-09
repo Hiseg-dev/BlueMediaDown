@@ -93,7 +93,7 @@ object DownloadEngine {
                 "4K" -> 2160
                 else -> 1080
             }
-            req.addOption("-f", "bestvideo[height<=$height]+bestaudio/best[height<=$height]/best")
+            req.addOption("-f", "bestvideo[height<=$height]+bestaudio/bestvideo[width<=$height]+bestaudio/best[height<=$height]/best[width<=$height]/best")
             req.addOption("--merge-output-format", "mp4")
         }
 
@@ -178,6 +178,9 @@ object DownloadEngine {
         }
     }
 
+    private fun scaleFilter(target: Int): String =
+        "scale='if(gt(iw,ih),-2,$target)':'if(gt(iw,ih),$target,-2)'"
+
     private fun shortTime(total: Int): String {
         val h = total / 3600
         val m = (total % 3600) / 60
@@ -200,7 +203,7 @@ object DownloadEngine {
                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-pix_fmt", "yuv420p",
             )
             if (scaleHeight != null) {
-                args += listOf("-vf", "scale=-2:$scaleHeight")
+                args += listOf("-vf", scaleFilter(scaleHeight))
                 if (scaleHeight <= 480) {
                     args += listOf("-profile:v", "baseline", "-level", "3.1")
                 }
@@ -233,7 +236,7 @@ object DownloadEngine {
         val args = listOf(
             "-y", "-hide_banner",
             "-i", input.absolutePath,
-            "-vf", "scale=-2:$height",
+            "-vf", scaleFilter(height),
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "26",
             "-profile:v", "baseline", "-level", "3.1", "-pix_fmt", "yuv420p",
             "-c:a", "aac", "-b:a", "128k",

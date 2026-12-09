@@ -39,12 +39,20 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val info = DownloadEngine.resolve(getApplication<Application>(), url)
+                val width = info.width
+                val height = info.height
+                val aspect = if (width > 0 && height > 0) {
+                    (width.toFloat() / height.toFloat()).coerceIn(0.4f, 2.5f)
+                } else {
+                    16f / 9f
+                }
                 _metadata.value = MediaPreview(
                     title = info.title ?: url,
                     channel = info.uploader ?: "Desconhecido",
                     duration = if (info.duration > 0) fmtDur(info.duration) else "--:--",
                     durationSec = if (info.duration > 0) info.duration else 0,
                     thumbnailUrl = info.thumbnail,
+                    aspectRatio = aspect,
                 )
             } catch (e: Exception) {
                 android.util.Log.e("BlueMediaDown", "resolve", e)

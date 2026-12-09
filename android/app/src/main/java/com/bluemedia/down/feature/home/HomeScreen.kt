@@ -233,7 +233,7 @@ private fun PreviewCard(preview: MediaPreview?, isPlaylist: Boolean, onPlaylist:
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(16f / 9f)
+                    .aspectRatio(preview?.aspectRatio ?: (16f / 9f))
                     .clip(RoundedCornerShape(12.dp))
                     .background(SlateVariant),
             ) {

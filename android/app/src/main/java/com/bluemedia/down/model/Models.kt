@@ -22,4 +22,5 @@ data class MediaPreview(
     val duration: String,
     val durationSec: Int = 0,
     val thumbnailUrl: String? = null,
+    val aspectRatio: Float = 16f / 9f,
 )
