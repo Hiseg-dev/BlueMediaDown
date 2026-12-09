@@ -344,6 +344,11 @@ class ConvertWorker(QThread):
             self.log.emit("Conversão cancelada.\n")
         self.done.emit(all_ok and not self._cancel, converted, total)
 
+    def _scale_filter(self, height):
+        return (
+            f"scale='if(gt(iw,ih),-2,min(iw,{height}))':'if(gt(iw,ih),min(ih,{height}),-2)'"
+        )
+
     def _probe_duration(self, src):
         ffprobe = shutil.which("ffprobe")
         if not ffprobe:
@@ -366,7 +371,7 @@ class ConvertWorker(QThread):
         cmd = [
             ffmpeg, "-hide_banner", "-loglevel", "error", "-nostats", "-y",
             "-i", src,
-            "-vf", f"scale=-2:{self.height}",
+            "-vf", self._scale_filter(self.height),
             "-c:v", "libx264", "-preset", self.preset, "-crf", str(self.crf),
             "-pix_fmt", "yuv420p",
         ]
@@ -880,6 +885,14 @@ class ConvertTab(QWidget):
         self.chk_skip = QCheckBox("Pular arquivos já convertidos")
         self.chk_skip.setChecked(True)
         grid.addWidget(self.chk_skip, 3, 0, 1, 4)
+
+        hint = QLabel(
+            "Dica: para arquivos menores, use CRF maior (ex.: 28) e preset 'medium'. "
+            "Resolução acima da fonte não faz upscale (só reduz)."
+        )
+        hint.setWordWrap(True)
+        hint.setStyleSheet(f"color: {theme.MUTED}; font-size: 11px;")
+        grid.addWidget(hint, 4, 0, 1, 4)
 
         grid.setColumnStretch(1, 1)
         grid.setColumnStretch(3, 1)
