@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -47,6 +48,7 @@ import com.bluemedia.down.data.DownloadViewModel
 import com.bluemedia.down.model.DownloadTask
 import com.bluemedia.down.model.TaskStatus
 import com.bluemedia.down.ui.theme.SlateVariant
+import com.bluemedia.down.util.FileShare
 
 @Composable
 fun QueueScreen(vm: DownloadViewModel) {
@@ -186,9 +188,35 @@ private fun TaskCard(task: DownloadTask, onCancel: () -> Unit, onConvert: () -> 
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
-            if (task.status == TaskStatus.DONE && !task.isAudio && !task.converted) {
-                OutlinedButton(onClick = onConvert, shape = RoundedCornerShape(20.dp)) {
-                    Text("Converter 360p (autorrádio)")
+            if (task.status == TaskStatus.DONE) {
+                val context = LocalContext.current
+                val path = task.outputPath
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (path != null) {
+                        OutlinedButton(
+                            onClick = { runCatching { FileShare.open(context, path) } },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(20.dp),
+                        ) {
+                            Text("Abrir", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { runCatching { FileShare.share(context, path) } },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(20.dp),
+                        ) {
+                            Text("Enviar", maxLines = 1)
+                        }
+                    }
+                    if (!task.isAudio && !task.converted) {
+                        OutlinedButton(
+                            onClick = onConvert,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(20.dp),
+                        ) {
+                            Text("360p", maxLines = 1)
+                        }
+                    }
                 }
             }
         }

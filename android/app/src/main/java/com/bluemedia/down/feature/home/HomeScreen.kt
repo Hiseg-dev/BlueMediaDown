@@ -63,7 +63,7 @@ import com.bluemedia.down.ui.components.SpecSelector
 import com.bluemedia.down.ui.theme.SlateVariant
 
 @Composable
-fun HomeScreen(vm: DownloadViewModel) {
+fun HomeScreen(vm: DownloadViewModel, onEnqueued: () -> Unit = {}) {
     var url by remember { mutableStateOf("") }
     var isPlaylist by remember { mutableStateOf(false) }
     var formatIndex by remember { mutableIntStateOf(0) }
@@ -164,6 +164,7 @@ fun HomeScreen(vm: DownloadViewModel) {
                         isPlaylist = isPlaylist,
                     )
                 )
+                onEnqueued()
             },
             enabled = url.isNotBlank(),
             modifier = Modifier

@@ -63,10 +63,11 @@ object DownloadEngine {
         onProgress: (Float, String) -> Unit,
     ): File? {
         val outDir = outputDir(context, spec.isAudio)
+        val trimTag = buildTrimTag(spec)
         val template = if (spec.isPlaylist) {
-            File(outDir, "%(playlist_title,uploader,title).50s/%(playlist_index&{}s - |)s%(title).70s.%(ext)s")
+            File(outDir, "%(playlist_title,uploader,title).50s/%(playlist_index&{}s - |)s%(title).70s$trimTag.%(ext)s")
         } else {
-            File(outDir, "%(title).70s.%(ext)s")
+            File(outDir, "%(title).70s$trimTag.%(ext)s")
         }
 
         val req = YoutubeDLRequest(spec.url)
@@ -140,22 +141,10 @@ object DownloadEngine {
 
     private fun finalizeName(file: File, spec: DownloadSpec): File {
         val audioKbps = spec.bitrate.removeSuffix("kbps").toIntOrNull() ?: 128
-        val parts = mutableListOf<String>()
-        if (spec.isAudio) {
-            parts += "${audioKbps}k"
-        } else {
-            parts += spec.resolution
-        }
-        if (spec.trimStartSec != null || spec.trimEndSec != null) {
-            val start = spec.trimStartSec ?: 0
-            val end = spec.trimEndSec
-            parts += if (end != null) "${shortTime(start)}-${shortTime(end)}" else "de_${shortTime(start)}"
-        }
-
+        val tag = if (spec.isAudio) "${audioKbps}k" else spec.resolution
         var base = file.nameWithoutExtension
         base = base.removeSuffix(".conv").removeSuffix("_compact")
-        val suffix = parts.joinToString("_")
-        val target = uniqueTarget(File(file.parentFile, "${base}_${suffix}.${file.extension}"))
+        val target = uniqueTarget(File(file.parentFile, "${base}_${tag}.${file.extension}"))
         if (target.absolutePath == file.absolutePath) return file
         return try {
             if (file.renameTo(target)) {
@@ -168,6 +157,13 @@ object DownloadEngine {
         } catch (e: Exception) {
             file
         }
+    }
+
+    private fun buildTrimTag(spec: DownloadSpec): String {
+        if (spec.trimStartSec == null && spec.trimEndSec == null) return ""
+        val start = spec.trimStartSec ?: 0
+        val end = spec.trimEndSec
+        return if (end != null) "_${shortTime(start)}-${shortTime(end)}" else "_de_${shortTime(start)}"
     }
 
     private fun uniqueTarget(target: File): File {
