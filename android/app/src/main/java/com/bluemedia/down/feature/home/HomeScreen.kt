@@ -346,9 +346,15 @@ private fun TrimCard(
             } else if (enabled) {
                 RangeSlider(value = range, onValueChange = onRange, valueRange = 0f..maxSeconds.toFloat())
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("00:00", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    MonoPill("Selecionado: " + mmss(range.endInclusive - range.start))
-                    Text(mmss(maxSeconds.toFloat()), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column {
+                        Text("Início", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(mmss(range.start), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                    }
+                    MonoPill("Duração: " + mmss(range.endInclusive - range.start))
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("Fim", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(mmss(range.endInclusive), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                    }
                 }
             }
         }

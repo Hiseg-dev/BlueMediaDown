@@ -54,9 +54,18 @@ fun QueueScreen(vm: DownloadViewModel) {
     val tasks by vm.tasks.collectAsState()
 
     val visible = when (tab) {
-        0 -> tasks.filter { it.status == TaskStatus.QUEUED || it.status == TaskStatus.DOWNLOADING }
-        1 -> tasks.filter { it.status == TaskStatus.CONVERTING }
-        else -> tasks.filter { it.status == TaskStatus.DONE || it.status == TaskStatus.PAUSED || it.status == TaskStatus.ERROR }
+        0 -> tasks.filter {
+            it.status == TaskStatus.QUEUED ||
+                it.status == TaskStatus.DOWNLOADING ||
+                it.status == TaskStatus.CONVERTING
+        }
+        1 -> tasks.filter {
+            it.status == TaskStatus.CONVERTING ||
+                (it.status == TaskStatus.DONE && !it.isAudio && !it.converted)
+        }
+        else -> tasks.filter {
+            it.status == TaskStatus.DONE || it.status == TaskStatus.PAUSED || it.status == TaskStatus.ERROR
+        }
     }
 
     Column(
@@ -177,7 +186,7 @@ private fun TaskCard(task: DownloadTask, onCancel: () -> Unit, onConvert: () -> 
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
-            if (task.status == TaskStatus.DONE && !task.spec.contains("MP3")) {
+            if (task.status == TaskStatus.DONE && !task.isAudio && !task.converted) {
                 OutlinedButton(onClick = onConvert, shape = RoundedCornerShape(20.dp)) {
                     Text("Converter 360p (autorrádio)")
                 }

@@ -12,6 +12,8 @@ data class DownloadTask(
     val progress: Float,
     val detail: String,
     val outputPath: String? = null,
+    val isAudio: Boolean = false,
+    val converted: Boolean = false,
 )
 
 data class MediaPreview(

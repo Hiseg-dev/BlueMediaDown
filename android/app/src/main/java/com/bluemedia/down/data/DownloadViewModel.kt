@@ -29,6 +29,10 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
     private val _resolving = MutableStateFlow(false)
     val resolving: StateFlow<Boolean> = _resolving.asStateFlow()
 
+    init {
+        _tasks.value = TaskStore.load(getApplication())
+    }
+
     fun resolve(url: String) {
         if (url.isBlank()) return
         _resolving.value = true
@@ -44,8 +48,7 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
                 )
             } catch (e: Exception) {
                 android.util.Log.e("BlueMediaDown", "resolve", e)
-                val message = App.initError?.let { "Init: $it" }
-                    ?: (e.message ?: e.toString())
+                val message = App.initError?.let { "Init: $it" } ?: (e.message ?: e.toString())
                 _metadata.value = MediaPreview("Falha ao buscar", message, "--:--")
             } finally {
                 _resolving.value = false
@@ -62,13 +65,22 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
         val label = specLabel(spec)
         val initialTitle = _metadata.value?.title ?: spec.url
         _tasks.update {
-            it + DownloadTask(id, initialTitle, label, TaskStatus.QUEUED, 0f, "Na fila")
+            it + DownloadTask(
+                id = id,
+                title = initialTitle,
+                spec = label,
+                status = TaskStatus.QUEUED,
+                progress = 0f,
+                detail = "Na fila",
+                isAudio = spec.isAudio,
+            )
         }
+        persist()
 
         viewModelScope.launch(Dispatchers.IO) {
             update(id) { it.copy(status = TaskStatus.DOWNLOADING, detail = "Iniciando...") }
             val file = runCatching {
-                DownloadEngine.download(getApplication<Application>(), spec, id) { progress, line ->
+                DownloadEngine.download(getApplication(), spec, id) { progress, line ->
                     val detail = line.trim().take(90)
                     update(id) {
                         it.copy(
@@ -92,6 +104,7 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
             } else {
                 update(id) { it.copy(status = TaskStatus.ERROR, detail = "Falha no download") }
             }
+            persist()
         }
     }
 
@@ -101,7 +114,7 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             update(taskId) { it.copy(status = TaskStatus.CONVERTING, detail = "Convertendo ${height}p...") }
             val output = runCatching {
-                DownloadEngine.convertToHeight(getApplication<Application>(), File(path), height) { line ->
+                DownloadEngine.convertToHeight(getApplication(), File(path), height) { line ->
                     val detail = line.trim().take(90)
                     if (detail.isNotEmpty()) update(taskId) { it.copy(detail = detail) }
                 }
@@ -114,17 +127,24 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
                         progress = 1f,
                         detail = "Convertido • ${output.name}",
                         outputPath = output.absolutePath,
+                        converted = true,
                     )
                 }
             } else {
                 update(taskId) { it.copy(status = TaskStatus.ERROR, detail = "Falha na conversão") }
             }
+            persist()
         }
     }
 
     fun cancel(taskId: String) {
         DownloadEngine.cancel(taskId)
         update(taskId) { it.copy(status = TaskStatus.PAUSED, detail = "Cancelado") }
+        persist()
+    }
+
+    private fun persist() {
+        TaskStore.save(getApplication(), _tasks.value)
     }
 
     private fun update(id: String, transform: (DownloadTask) -> DownloadTask) {
@@ -136,5 +156,5 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun specLabel(spec: DownloadSpec): String =
         if (spec.isAudio) "${spec.bitrate} • MP3"
-        else "${spec.resolution} • ${spec.fps} • MP4"
+        else "${spec.resolution} • ${spec.fps} • ${spec.bitrate} • MP4"
 }

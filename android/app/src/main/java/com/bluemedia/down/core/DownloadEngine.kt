@@ -113,25 +113,80 @@ object DownloadEngine {
             .map(::File)
             .lastOrNull { it.exists() && it.isFile }
 
-        if (downloaded == null || spec.isAudio) {
-            return downloaded
+        if (downloaded == null) {
+            return null
+        }
+
+        if (spec.isAudio) {
+            return finalizeName(downloaded, spec)
         }
 
         val fpsInt = if (spec.fps == "original") null else spec.fps.removeSuffix("fps").toIntOrNull()
         val wantAudioDown = audioKbps < 128
         val scaleHeight = if (spec.resolution == "360p") 360 else null
-        if (fpsInt == null && !wantAudioDown && scaleHeight == null) {
-            return downloaded
+
+        var result = downloaded
+        if (fpsInt != null || wantAudioDown || scaleHeight != null) {
+            val compressed = compressVideo(context, downloaded, fpsInt, audioKbps, scaleHeight) { line ->
+                onProgress(1f, line.trim().take(90))
+            }
+            if (compressed != null) {
+                runCatching { downloaded.delete() }
+                result = compressed
+            }
+        }
+        return finalizeName(result, spec)
+    }
+
+    private fun finalizeName(file: File, spec: DownloadSpec): File {
+        val audioKbps = spec.bitrate.removeSuffix("kbps").toIntOrNull() ?: 128
+        val parts = mutableListOf<String>()
+        if (spec.isAudio) {
+            parts += "${audioKbps}k"
+        } else {
+            parts += spec.resolution
+        }
+        if (spec.trimStartSec != null || spec.trimEndSec != null) {
+            val start = spec.trimStartSec ?: 0
+            val end = spec.trimEndSec
+            parts += if (end != null) "${shortTime(start)}-${shortTime(end)}" else "de_${shortTime(start)}"
         }
 
-        val compressed = compressVideo(context, downloaded, fpsInt, audioKbps, scaleHeight) { line ->
-            onProgress(1f, line.trim().take(90))
+        var base = file.nameWithoutExtension
+        base = base.removeSuffix(".conv").removeSuffix("_compact")
+        val suffix = parts.joinToString("_")
+        val target = uniqueTarget(File(file.parentFile, "${base}_${suffix}.${file.extension}"))
+        if (target.absolutePath == file.absolutePath) return file
+        return try {
+            if (file.renameTo(target)) {
+                target
+            } else {
+                file.copyTo(target, overwrite = false)
+                file.delete()
+                target
+            }
+        } catch (e: Exception) {
+            file
         }
-        if (compressed != null) {
-            runCatching { downloaded.delete() }
-            return compressed
+    }
+
+    private fun uniqueTarget(target: File): File {
+        if (!target.exists()) return target
+        val base = target.nameWithoutExtension
+        val ext = target.extension
+        var i = 2
+        while (true) {
+            val candidate = File(target.parentFile, "${base}_$i.$ext")
+            if (!candidate.exists()) return candidate
+            i++
         }
-        return downloaded
+    }
+
+    private fun shortTime(total: Int): String {
+        val h = total / 3600
+        val m = (total % 3600) / 60
+        val s = total % 60
+        return if (h > 0) "%dh%02dm%02ds".format(h, m, s) else "%dm%02ds".format(m, s)
     }
 
     private fun compressVideo(
@@ -142,7 +197,7 @@ object DownloadEngine {
         scaleHeight: Int?,
         onLog: (String) -> Unit,
     ): File? {
-        val output = File(input.parentFile, input.nameWithoutExtension + "_compact.mp4")
+        val output = File(input.parentFile, input.nameWithoutExtension + ".conv.mp4")
         val reencodeVideo = fps != null || scaleHeight != null
         val videoArgs = if (reencodeVideo) {
             val args = mutableListOf(
